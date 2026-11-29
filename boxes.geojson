@@ -1,0 +1,1986 @@
+{
+  "type": "FeatureCollection",
+  "name": "waypoints",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2026-10-21T16:02:55.046Z",
+        "name": "Box 71",
+        "desc": "10/21/26 cleaned out, put box back on pole. Needs paint."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.503128,
+          42.620495
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2026-10-21T19:25:56.103Z",
+        "name": "Box 88",
+        "desc": "10/21/26  Full, did not clean.  In burn area, very exposed."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.558754,
+          42.596886
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2026-10-21T19:57:28.938Z",
+        "name": "Box AA9316",
+        "desc": "10/22/26 Occupancy: moderate, eggs: 1, cleaned out, new find"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.540516,
+          42.604893
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box -A22?1",
+        "desc": "30-SEP-20 11:32:18"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.489131,
+          42.647373
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A23?",
+        "desc": "30-SEP-20 11:35:21"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.490708,
+          42.646612
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A21?",
+        "desc": "30-SEP-20 10:39:41"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.486794,
+          42.648348
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A20",
+        "desc": "30-SEP-20 10:31:45"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.483668,
+          42.651295
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A19",
+        "desc": "30-SEP-20 10:25:58"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.479177,
+          42.651432
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A24A?",
+        "desc": "30-SEP-20 11:41:53"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.492737,
+          42.643764
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A24B?",
+        "desc": "30-SEP-20 11:44:11"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.495091,
+          42.643493
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A24C?",
+        "desc": "30-SEP-20 11:46:52"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.496744,
+          42.642
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A24?",
+        "desc": "30-SEP-20 11:38:49"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.492146,
+          42.645568
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2026-10-21T21:39:09.739Z",
+        "name": "Box YB3124",
+        "desc": "10/21/26 Pole was here without a box.  We installed box YB3124 which we removed from a cut tree farther west of here."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.510615,
+          42.619011
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2026-10-21T16:42:02.001Z",
+        "name": "Box 75A",
+        "desc": "10/21/26 cleaned out, Roof added."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.517143,
+          42.614796
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2026-10-21T18:03:12.660Z",
+        "name": "Box 1A 197241",
+        "desc": "10/21/26 Occupancy: high, cleaned out. Needs paint. new find"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.605987,
+          42.587597
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-01T18:22:26Z",
+        "name": "Box G7",
+        "desc": "10/01/24 eggs: 1, nests: 1, cleaned out, Good condition."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.424593,
+          42.693921
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-01T19:04:57Z",
+        "name": "Box G8",
+        "desc": "10/01/24 Juniper down, relocated G8 box to nearby tree.  Existing box will be repaired."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.43448,
+          42.693583
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-01T20:59:42Z",
+        "name": "Box A3",
+        "desc": "10/15/24 Juniper down, good box relocated to nearby tree."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.461593,
+          42.695994
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-01T21:22:01Z",
+        "name": "Box CA21",
+        "desc": "10/01/24 Occupancy: moderate, cleaned out, Good box"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.468808,
+          42.700742
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-01T21:32:53Z",
+        "name": "Box G18A",
+        "desc": "10/01/24 Occupancy: moderate, cleaned out, good box."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.46846,
+          42.70309
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-01T21:44:30Z",
+        "name": "Box G18B",
+        "desc": "10/01/24 Occupancy: moderate, cleaned out, good box."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.467947,
+          42.70542
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-01T21:52:07Z",
+        "name": "Box BB3116",
+        "desc": "10/01/24 Occupancy: high, cleaned out. 3 dead pre-fledglings."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.4697,
+          42.706861
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-15T18:02:30Z",
+        "name": "Box CA20",
+        "desc": "10/15/24 cleaned out. In good condition"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.470043,
+          42.709131
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-15T20:12:10Z",
+        "name": "Box A2",
+        "desc": "10/15/25 Occupancy: high, cleaned out, Good condition."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.436939,
+          42.689707
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-15T18:59:29Z",
+        "name": "Box 18G",
+        "desc": "10/15/24 Occupancy: high, cleaned out, repaired side."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.474963,
+          42.715562
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-15T18:22:37Z",
+        "name": "Box 18E",
+        "desc": "10/15/24 cleaned out, repaired flicker hole."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.471992,
+          42.711787
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-15T18:30:22Z",
+        "name": "Box 1802",
+        "desc": "10/15/24 cleaned out. Good box."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.472572,
+          42.714062
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-15T20:38:14Z",
+        "name": "Box 7",
+        "desc": "10/15/24  Occupancy: high, eggs: 1, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.426918,
+          42.683897
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box A1",
+        "desc": "Fall 2021: Occupancy: high, cleaned out\n 10/15/24 Occupancy: high, cleaned out, Good box."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.433542,
+          42.689228
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T21:45:15Z",
+        "name": "Box 91B",
+        "desc": "10/22/24 Occupancy: high, cleaned out, Best view ever. Good box.\n10/21/26 Occupancy: high, cleaned out, Survived Big Grassy Fire."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.576487,
+          42.589424
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T22:20:28Z",
+        "name": "Box CA 4172",
+        "desc": "10/22/24 Occupancy: high, cleaned out, needs paint \n10/21/26 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.507846,
+          42.619814
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T22:34:13Z",
+        "name": "Box 69 George's Box",
+        "desc": "Fall 2021 Occupancy: moderate, eggs: 5, cleaned out\n 10/22/24 Occupancy: high, cleaned out, Box good"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.496726,
+          42.625501
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T18:27:06Z",
+        "name": "Box 86B",
+        "desc": "10/22/24 Occupancy: high, eggs: 4, cleaned out, eggs on top. Good box, needs paint. #80B?"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.543628,
+          42.602106
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T18:38:25Z",
+        "name": "Box 1802T",
+        "desc": "10/22/24 Occupancy: high, cleaned out, License 1A 1802T.  Good condition, needs paint."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.541124,
+          42.601703
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T18:09:30Z",
+        "name": "Box 99",
+        "desc": "10/22/24 Occupancy: high, eggs: 3, cleaned out, box good. R#99"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.546473,
+          42.603393
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T21:03:03Z",
+        "name": "Box 6B 1319",
+        "desc": "10/22/24 Occupancy: none, cleaned out, Replaced roof, good condition.  Road has potential for other boxes. Decent road, good campspot.  \n10/21/26 Occupancy: moderate, cleaned out."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.565432,
+          42.588183
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T17:59:24Z",
+        "name": "Box 86",
+        "desc": "10/22/24 Occupancy: high, eggs: 1, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.547595,
+          42.604564
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2024-10-22T18:59:57Z",
+        "name": "Box ZA8237",
+        "desc": "10/22/24 Occupancy: moderate, eggs: 4, cleaned out, License ZA 8237.  Good box.\n 10/22/26 Occupancy: moderate, nests: 1, cleaned out."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.541466,
+          42.606628
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A27",
+        "desc": "30-SEP-20 10:57:06"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.499497,
+          42.650498
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A25",
+        "desc": "30-SEP-20 10:52:17"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.495549,
+          42.651884
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A30",
+        "desc": "30-SEP-20 11:03:54"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.505946,
+          42.654865
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A29",
+        "desc": "30-SEP-20 11:01:04"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.50337,
+          42.653472
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A26",
+        "desc": "30-SEP-20 10:54:54"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.497271,
+          42.650074
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box -A32",
+        "desc": "30-SEP-20 11:08:20"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.510422,
+          42.657112
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 15",
+        "desc": "30-SEP-20 12:46:05"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.484274,
+          42.619374
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box 12371",
+        "desc": "05-OCT-20 11:05:18"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.357233,
+          42.693388
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 16",
+        "desc": "30-SEP-20 12:49:02"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.483782,
+          42.6176
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 17",
+        "desc": "30-SEP-20 12:52:45"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.482454,
+          42.615365
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 19",
+        "desc": "30-SEP-20 13:01:13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.481002,
+          42.612759
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box 183Hfe",
+        "desc": "05-OCT-20 14:52:50\n Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.442523,
+          42.656859
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 3241",
+        "desc": "30-SEP-20 13:41:05"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.506553,
+          42.634431
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 37",
+        "desc": "30-SEP-20 13:04:00"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.482954,
+          42.61097
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 45896",
+        "desc": "30-SEP-20 13:55:34"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.509503,
+          42.634618
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box 40A",
+        "desc": "05-OCT-20 15:00:36"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.444103,
+          42.650148
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box 33847",
+        "desc": "05-OCT-20 11:21:02"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.340938,
+          42.681186
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box 41",
+        "desc": "05-OCT-20 15:12:09"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.443073,
+          42.643598
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box 54624",
+        "desc": "05-OCT-20 12:28:44"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.366043,
+          42.691133
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 18",
+        "desc": "30-SEP-20 12:56:41"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.483906,
+          42.613846
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box 42",
+        "desc": "05-OCT-20 15:17:18"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.441351,
+          42.641204
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "68B",
+        "desc": "30-SEP-20 12:34:31"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.490239,
+          42.624105
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 68D",
+        "desc": "30-SEP-20 13:29:52"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.499912,
+          42.629623
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 69B",
+        "desc": "30-SEP-20 14:13:28"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.499497,
+          42.626345
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 69A?",
+        "desc": "30-SEP-20 14:10:55"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.497784,
+          42.624985
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "68AA",
+        "desc": "30-SEP-20 12:41:27"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.486509,
+          42.62468
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A1",
+        "desc": "23-SEP-20 16:35:38"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.468328,
+          42.652543
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A16",
+        "desc": "23-SEP-20 17:23:15"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.488454,
+          42.632647
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A10",
+        "desc": "23-SEP-20 17:03:21"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.482174,
+          42.642606
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A3",
+        "desc": "23-SEP-20 16:42:21"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.473139,
+          42.649838
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A?1",
+        "desc": "23-SEP-20 17:19:40"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.486739,
+          42.634136
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A17",
+        "desc": "23-SEP-20 17:25:34"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.489709,
+          42.630273
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A13",
+        "desc": "23-SEP-20 17:14:19"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.486051,
+          42.63736
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A12",
+        "desc": "23-SEP-20 17:09:41"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.484386,
+          42.639919
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A5",
+        "desc": "23-SEP-20 16:48:09"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.476107,
+          42.649954
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A8",
+        "desc": "23-SEP-20 16:59:45"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.479124,
+          42.645386
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box -A6",
+        "desc": "23-SEP-20 16:53:32"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.478415,
+          42.649434
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box BS1",
+        "desc": "05-OCT-20 14:43:50 Fall 2021 Occupancy: high, cleaned out, also known as Box 45"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.441867,
+          42.660079
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box Broken",
+        "desc": "05-OCT-20 13:56:01"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.357672,
+          42.698935
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box Col-5",
+        "desc": "05-OCT-20 12:39:06"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.369787,
+          42.692883
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box at corral",
+        "desc": "05-OCT-20 13:31:50"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.364068,
+          42.667813
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box 6",
+        "desc": "23-SEP-20 10:39:39"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.433717,
+          42.692864
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box 5",
+        "desc": "23-SEP-20 10:36:38"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.431328,
+          42.693138
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-09-24T18:52:03Z",
+        "name": "Box T14",
+        "desc": "23-SEP-20 14:40:52"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.478548,
+          42.669282
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Potential Box 1",
+        "desc": "30-SEP-20 15:14:20"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.535387,
+          42.60572
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box 6?",
+        "desc": "Fall 2021: Occupancy: high, eggs: 3, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.473981,
+          42.635078
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Potential Box 2",
+        "desc": "30-SEP-20 15:59:18"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.475541,
+          42.63443
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box Col-10A",
+        "desc": "05-OCT-20 11:28:02"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.338532,
+          42.672412
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box Col-7",
+        "desc": "05-OCT-20 12:58:55"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.375896,
+          42.692806
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box Ca 4172",
+        "desc": "30-SEP-20 14:21:51"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.507812,
+          42.619795
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "YA9986",
+        "desc": "30-SEP-20 14:28:49\n 10/21/26 Occupancy: high, eggs: 6, cleaned out."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.516984,
+          42.61644
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-05T13:48:57Z",
+        "name": "Box ZB 864",
+        "desc": "30-SEP-20 13:12:24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.479149,
+          42.609803
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": "2020-10-07T02:18:36Z",
+        "name": "Box Zb863",
+        "desc": "05-OCT-20 15:06:10"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.441697,
+          42.646577
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 1",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.4006,
+          42.69625
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 2",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.414117,
+          42.684933
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 3",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.415217,
+          42.684533
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 4",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.417983,
+          42.686833
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 5 Joan",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.421933,
+          42.685567
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 6 Joan",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.423283,
+          42.683167
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box JR 1",
+        "desc": "Fall 2021 Deb cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.4288,
+          42.685683
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 19 Deb",
+        "desc": "Fall 2021 Deb cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.426650,
+          42.681450
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 19.5",
+        "desc": "Fall 2021 Deb cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.428483,
+          42.681533
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 21",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.431350,
+          42.682267
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 20",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.431533,
+          42.680233
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 22",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.433967,
+          42.677533
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 23",
+        "desc": "Fall 2021 Needs a new box"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.435900,
+          42.677533
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 12",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.43695,
+          42.675917
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 25",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.439317,
+          42.6755
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 26",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.436950,
+          42.674117
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 27",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.440467,
+          42.673083
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 28",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.440933,
+          42.671033
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 29",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.440683,
+          42.669417
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 31",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.43915,
+          42.666533
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 35",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.442150,
+          42.6637
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 36",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.44465,
+          42.6612
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 48",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.443717,
+          42.658117
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 49",
+        "desc": "Fall 2021 Occupancy: none, top off, repaired, new box needed"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.44885,
+          42.654283
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 51",
+        "desc": "Fall 2021 Occupancy: high, cleaned out, needs a new top"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.45065,
+          42.652233
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 52",
+        "desc": "Fall 2021 Occupancy: high, eggs: 1, cleaned out "
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.462167,
+          42.647533
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 53",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out, in bush"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.462067,
+          42.643967
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 54",
+        "desc": "Fall 2021 Occupancy: high, eggs: 2, cleaned out, could use a new box"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.46555,
+          42.6466
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 55",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.46645,
+          42.643967
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 56",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out, at one point was incorrectly marked 55"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.463583,
+          42.642067
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 58",
+        "desc": "Fall 2021 Occupancy: high, cleaned out, repaired side "
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.4696,
+          42.641233
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 60",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.469517,
+          42.639717
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 59B",
+        "desc": "Fall 2021 Occupancy: moderate, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.4716,
+          42.634917
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 61A",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.472883,
+          42.6369
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 62",
+        "desc": "Fall 2021 Occupancy: high, cleaned out, 1 fledge"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.474067,
+          42.635917
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 64",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.476083,
+          42.6353
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 65",
+        "desc": "Fall 2021 Occupancy: high, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.47525,
+          42.633983
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 66",
+        "desc": "Fall 2021 Occupancy: high, eggs: 1, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.47755,
+          42.634767
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 67",
+        "desc": "Fall 2021 Occupancy: high, eggs: 1, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.477867,
+          42.632883
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 67A",
+        "desc": "Fall 2021 Occupancy: high, eggs: 4, nests: 2, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.48205,
+          42.6332
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "time": null,
+        "name": "Box 67B",
+        "desc": "Fall 2021 Occupancy: high, nests: 3, cleaned out"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -116.4802,
+          42.630683
+        ]
+      }
+    }
+  ]
+}
