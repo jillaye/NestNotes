@@ -10,22 +10,22 @@ An admin picks boxes on a web map and assigns them to a birder as a named route.
 
 ## Decisions (ponytail)
 
-| Decision                                                                                                                          | Why                                                                     | Ceiling / upgrade path                                                       |
-| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Admin web = one static `admin/index.html` (Leaflet + supabase-js from a CDN)                                                      | No build step, no npm dependencies                                      | Plain JS, so no shared TS types. Upgrade: Expo Router web routes.            |
-| `assignment_boxes` join table: a box can be on any number of routes                                                                            | Removing a box from a route leaves it on the master map and its other routes | —                                                                            |
-| Local `assignment_boxes` table mirrors the server                                                                                    | One box on the phone keeps **one** note history                                    | —                                                                            |
-| Email + password. Sign-ups disabled. Admin creates users in the dashboard.                                                        | No deep links, works in Expo Go. "Signed in" means "trusted volunteer". | No in-app password reset (admin resets it in the dashboard).                 |
-| Every signed-in user can read every box and note                                                                                  | One-line policies                                                       | Restrict reads to assigned boxes with a policy change only.                  |
-| Only **observations** sync phone → server. Boxes and routes are edited only on the web.                                           | No two-way conflicts                                                    | Box edits sync when "rename box" lands.                                      |
-| Full pull per route on each Sync (no incremental)                                                                                 | Routes are tens of boxes                                                | Pull by `updated_at > last_sync` if routes get big.                          |
-| `sync_status` exists only in local SQLite                                                                                         | Server rows are synced by definition                                    | —                                                                            |
-| SQL migrations are numbered files pasted into the SQL Editor (no Supabase CLI)                                                    | No new tooling                                                          | `npx supabase db push` later (ask first).                                    |
-| Box upload = a generated SQL file pasted once                                                                                     | Atomic, reviewable, no secret key needed                                | —                                                                            |
-| First launch needs a connection to sign in once. Offline after that (cached user + saved session).                                | Standard sign-in                                                        | —                                                                            |
-| Supabase is the single source of boxes and routes; the phone syncs instead of importing/exporting files                 | No file parsing on the phone; 3 npm dependencies dropped                | —                                                                            |
-| Imported notes with no calendar date are undated (`observed_on` NULL, `legacy` kind only)                                         | 45 of the 140 notes are seasons like `Fall 2021`, which have no calendar day | —                                                                            |
-| A collection on the phone is a copy of a route. Sync removes anything no longer assigned unless it holds notes waiting to upload. | No delete button on the phone, no notes lost                            | —                                                                            |
+| Decision                                                                                                                          | Why                                                                          | Ceiling / upgrade path                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Admin web = one static `admin/index.html` (Leaflet + supabase-js from a CDN)                                                      | No build step, no npm dependencies                                           | Plain JS, so no shared TS types. Upgrade: Expo Router web routes. |
+| `assignment_boxes` join table: a box can be on any number of routes                                                               | Removing a box from a route leaves it on the master map and its other routes | —                                                                 |
+| Local `assignment_boxes` table mirrors the server                                                                                 | One box on the phone keeps **one** note history                              | —                                                                 |
+| Email + password. Sign-ups disabled. Admin creates users in the dashboard.                                                        | No deep links, works in Expo Go. "Signed in" means "trusted volunteer".      | No in-app password reset (admin resets it in the dashboard).      |
+| Every signed-in user can read every box and note                                                                                  | One-line policies                                                            | Restrict reads to assigned boxes with a policy change only.       |
+| Only **observations** sync phone → server. Boxes and routes are edited only on the web.                                           | No two-way conflicts                                                         | Box edits sync when "rename box" lands.                           |
+| Full pull per route on each Sync (no incremental)                                                                                 | Routes are tens of boxes                                                     | Pull by `updated_at > last_sync` if routes get big.               |
+| `sync_status` exists only in local SQLite                                                                                         | Server rows are synced by definition                                         | —                                                                 |
+| SQL migrations are numbered files pasted into the SQL Editor (no Supabase CLI)                                                    | No new tooling                                                               | `npx supabase db push` later (ask first).                         |
+| Box upload = a generated SQL file pasted once                                                                                     | Atomic, reviewable, no secret key needed                                     | —                                                                 |
+| First launch needs a connection to sign in once. Offline after that (cached user + saved session).                                | Standard sign-in                                                             | —                                                                 |
+| Supabase is the single source of boxes and routes; the phone syncs instead of importing/exporting files                           | No file parsing on the phone; 3 npm dependencies dropped                     | —                                                                 |
+| Imported notes with no calendar date are undated (`observed_on` NULL, `legacy` kind only)                                         | 45 of the 140 notes are seasons like `Fall 2021`, which have no calendar day | —                                                                 |
+| A collection on the phone is a copy of a route. Sync removes anything no longer assigned unless it holds notes waiting to upload. | No delete button on the phone, no notes lost                                 | —                                                                 |
 
 ## Ground rules
 
@@ -334,6 +334,7 @@ Run it: `node scripts/seed-boxes.ts boxes.geojson`, then paste `supabase/seed_bo
   - `importCollection`, `exportCollection`, `addCollection`, `updateCollection` and `deleteCollection` in `src/db/collections.ts` (Sync's cleanup deletes stale collections directly in SQL).
   - Then `npm uninstall expo-document-picker expo-sharing expo-file-system` and drop `"expo-sharing"` from the `app.json` plugins.
 - **`src/db/schema.ts` — local schema:**
+
   ```sql
   CREATE TABLE nest_boxes (              -- one row per box
     id TEXT PRIMARY KEY NOT NULL,        -- the server box uuid
@@ -355,8 +356,10 @@ Run it: `node scripts/seed-boxes.ts boxes.geojson`, then paste `supabase/seed_bo
 
   CREATE INDEX idx_assignment_boxes_nest_box_id ON assignment_boxes(nest_box_id);
   ```
+
   A box on several routes keeps one box row, one note history.
   `SCHEMA_VERSION` → 6 (pre-release in-place edit per the rules — the local DB rebuilds, dev data is disposable).
+
 - **`src/types/index.ts`:** `NestBox` has no `collection_id`; `LegacyObservation.observed_on: string | null`. Nest and box notes stay `string`.
 - **Queries** (join through `assignment_boxes` instead of a `nest_boxes.collection_id`):
   - `getBoxesByCollection` → `SELECT b.* FROM nest_boxes b JOIN assignment_boxes ab ON ab.nest_box_id = b.id WHERE ab.collection_id = ? AND b.deleted_at IS NULL ORDER BY b.name`;

@@ -52,3 +52,4 @@ onXmaps-*.geojson
 
 # Supabase related
 .env
+supabase/seed_boxes.sql
