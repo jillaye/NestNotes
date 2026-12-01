@@ -1132,7 +1132,7 @@
       "properties": {
         "time": "2020-10-07T02:18:36Z",
         "name": "Box BS1",
-        "desc": "05-OCT-20 14:43:50 Fall 2021 Occupancy: high, cleaned out, also known as Box 45"
+        "desc": "05-OCT-20 14:43:50 Occupancy: high, cleaned out, also known as Box 45"
       },
       "geometry": {
         "type": "Point",
