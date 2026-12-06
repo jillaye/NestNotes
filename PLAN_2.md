@@ -84,7 +84,8 @@ Every volunteer — birder and admin alike — needs their own email + password 
 - **An admin's phone is not a master view.** The pull filters by `assigned_to`, so routes assigned to other birders never appear there. The master map is the web admin page; to walk a route yourself, assign it to your own account too.
 - Hand out passwords however suits the group. Nothing in the plan emails them.
 
-**Done when:** `node --env-file=.env scripts/rls-check.ts` prints all checks OK; Table Editor shows two profiles, one of them `admin`; the admin and the test birder can each sign in on a phone; and a second admin promoted with that SQL line can reach the admin page.
+**Done when:** `node --env-file=.env scripts/rls-check.ts` prints all checks OK; Table Editor shows two profiles, one of them `admin`;
+Come back to after step M14 and M16 are done: the admin and the test birder can each sign in on a phone; and a second admin promoted with that SQL line can reach the admin page.
 
 ---
 
@@ -121,7 +122,13 @@ The generated SQL:
 
 Run it: `node scripts/seed-boxes.ts boxes.geojson`, then paste `supabase/seed_boxes.sql` into the SQL Editor.
 
-**Done when:** `npm test` passes, `nest_boxes` holds 132 rows and `observations` 140, `select count(*) from observations where observed_on is null` returns 45, Box 71's note reads `10/21/26 cleaned out, put box back on pole. Needs paint.` with `observed_on = 2026-10-21`, and pasting the file again fails with "already seeded" and changes nothing.
+**Done when:** `npm test` passes, `nest_boxes` holds 132 rows and `observations` 140, `select count(*) from observations where observed_on is null` returns 45, Box 71's note reads `10/21/26 cleaned out, put box back on pole. Needs paint.` with `observed_on = 2026-10-21`, and pasting the file again fails with "already seeded" and changes nothing.\
+NOTE: to read Box 71's note, run query:
+
+`select o.id, o.kind, o.observed_on, o.inspector, o.notes
+from public.observations o
+join public.nest_boxes b on b.id = o.nest_box_id
+where b.name = 'Box 71';`
 
 ---
 
@@ -211,8 +218,10 @@ Run it: `node scripts/seed-boxes.ts boxes.geojson`, then paste `supabase/seed_bo
   CREATE INDEX idx_assignment_boxes_nest_box_id ON assignment_boxes(nest_box_id);
   ```
 
-  A box on several routes keeps one box row, one note history.
-  `SCHEMA_VERSION` → 6 (pre-release in-place edit per the rules — the local DB rebuilds, dev data is disposable).
+```
+
+A box on several routes keeps one box row, one note history.
+`SCHEMA_VERSION` → 6 (pre-release in-place edit per the rules — the local DB rebuilds, dev data is disposable).
 
 - **`src/types/index.ts`:** `NestBox` has no `collection_id`; `LegacyObservation.observed_on: string | null`. Nest and box notes stay `string`.
 - **Queries** (join through `assignment_boxes` instead of a `nest_boxes.collection_id`):
@@ -295,3 +304,4 @@ New npm dependencies: **none** (`react-native-url-polyfill` only if M16 proves i
 ## Still deferred
 
 Add a box on the map (the `addBox` function exists, unwired), edit observations, rename boxes, split legacy notes, an admin "set date on note" tool for the undated imported notes, hard purge of soft-deleted rows, a role-management UI (use SQL for now), in-app password reset, and incremental and realtime sync.
+```

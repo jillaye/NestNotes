@@ -48,7 +48,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test src/lib"
+    "test": "node --test src/lib scripts"
   },
   "private": true
 }
