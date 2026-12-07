@@ -134,15 +134,15 @@ where b.name = 'Box 71';`
 
 ## M14: Admin web, sign-in and master map (read-only)
 
-`admin/index.html`, a single file:
+The whole page is a single file, `admin/index.html`.
 
-- `<link>`/`<script>` for `leaflet@1.9.4` (pinned, with SRI hashes). `import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'`.
-- The URL and publishable key are inlined as constants. They are public by design, and RLS is the protection.
-- Sign-in form (email/password) → read your own `profiles` row → if `role !== 'admin'`, show "Admins only" and sign out.
-- Map: Esri World Imagery (satellite, matching the app) and OSM, switched with `L.control.layers`. `fitBounds` to all boxes.
-- One `L.circleMarker` per active box: gray = on no route, blue = on at least one. Tooltip = name. Popup = name plus every route/user it is on.
-- Render all file-derived text with `textContent`, never `innerHTML` (box names come from files: XSS).
-- Run it by opening the file in the browser. If the `file://` origin causes trouble, use any static host (GitHub Pages, Netlify drop).
+- Load `leaflet@1.9.4` (pinned, with SRI hashes) via `<link>`/`<script>`, and pull in supabase-js with `import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'`. No build step.
+- Inline the Supabase URL and publishable key as constants. Both are public by design — RLS is what protects the data.
+- Sign-in is a plain email/password form. Read your own `profiles` row, and if `role` isn't `admin`, show "Admins only" and sign back out.
+- The map shows Esri World Imagery (the same satellite view as the app), with OSM as a switchable alternative from `L.control.layers`, and opens fitted to all boxes.
+- One `L.circleMarker` per active box: gray when it's on no route, blue when it's on at least one. Hovering shows the name; clicking shows the name plus every route and user it's on.
+- Box names come from the source file, so write every file-derived string with `textContent`, never `innerHTML`.
+- Open the file in a browser to run it. If the `file://` origin causes trouble, host it anywhere static (GitHub Pages, Netlify drop).
 
 `ponytail:` one `select` per table, no pagination. Ceiling: PostgREST's default max of 1000 rows. Add `.range()` paging past 1000 boxes.
 

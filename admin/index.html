@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NestNotes — admin map</title>
+
+  <!-- Leaflet 1.9.4, pinned with SRI (PLAN_2.md M14). -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+
+  <style>
+    :root {
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font: 15px/1.4 system-ui, sans-serif;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .panel {
+      max-width: 22rem;
+      margin: 12vh auto;
+      padding: 1.5rem;
+    }
+
+    .panel h1 {
+      margin: 0 0 1rem;
+      font-size: 1.35rem;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-weight: 600;
+    }
+
+    input,
+    button {
+      font: inherit;
+      padding: 0.55rem 0.65rem;
+      border-radius: 0.4rem;
+      border: 1px solid #9ca3af;
+    }
+
+    button {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #1d4ed8;
+      cursor: pointer;
+    }
+
+    .error {
+      color: #b91c1c;
+      min-height: 1.2em;
+      margin: 0.75rem 0 0;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .who {
+      font-weight: 600;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1rem;
+      margin-left: auto;
+      font-size: 0.85rem;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend i {
+      width: 0.8rem;
+      height: 0.8rem;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid #374151;
+    }
+
+    #map {
+      flex: 1;
+    }
+  </style>
+</head>
+
+<body>
+  <section id="signin" class="panel">
+    <h1>NestNotes admin</h1>
+    <form id="signin-form">
+      <label>Email <input id="email" type="email" autocomplete="username" required /></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required /></label>
+      <button type="submit">Sign in</button>
+    </form>
+    <p id="signin-error" class="error" role="alert"></p>
+  </section>
+
+  <section id="app" hidden>
+    <header>
+      <span class="who" id="who"></span>
+      <span class="legend">
+        <span><i style="background:#9ca3af"></i> no route</span>
+        <span><i style="background:#1d4ed8"></i> on a route</span>
+      </span>
+      <button id="signout" type="button">Sign out</button>
+    </header>
+    <div id="map"></div>
+  </section>
+
+  <!-- Leaflet global `L` (classic script) must load before the module that uses it. -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    // Public by design: the publishable key ships to every client, and RLS is
+    // what actually protects the data (PLAN_2.md M11/M14).
+    const SUPABASE_URL = 'https://bqffgculpdovjeljnama.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_sdeFzQ9j6-2D8RMaDRUykg_8PpFMhOA';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    const el = (id) => document.getElementById(id);
+
+    const GRAY = '#9ca3af'; // box is on no route
+    const BLUE = '#1d4ed8'; // box is on at least one route
+
+    let map;  // created once, the first time an admin signs in
+    let pins; // layer group holding the box markers
+
+    function showSignIn(message) {
+      el('app').hidden = true;
+      el('signin').hidden = false;
+      el('signin-error').textContent = message ?? '';
+    }
+
+    async function signOut() {
+      await supabase.auth.signOut();
+      showSignIn('');
+    }
+
+    // Only admins get past here; anyone else lands back on the sign-in form
+    // with a message (PLAN_2.md M14).
+    async function showMapFor(user) {
+      const { data, error } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+      if (error) return showSignIn(`Could not read your profile: ${error.message}`);
+      if (data.role !== 'admin') {
+        showSignIn('Admins only');
+        await supabase.auth.signOut();
+        return;
+      }
+
+      el('signin').hidden = true;
+      el('app').hidden = false;
+      el('who').textContent = `Signed in as ${user.email ?? user.id}`;
+      await renderMap();
+    }
+
+    async function ensureMap() {
+      if (map) return;
+      await new Promise(requestAnimationFrame); // let the container get its size first
+      const satellite = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        { maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' },
+      );
+      const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+      });
+      map = L.map('map', { layers: [satellite] }).setView([42.6, -116.5], 9);
+      L.control.layers({ 'Satellite (Esri)': satellite, OpenStreetMap: streets }).addTo(map);
+      pins = L.layerGroup().addTo(map);
+    }
+
+    async function renderMap() {
+      await ensureMap();
+      map.invalidateSize();
+      pins.clearLayers();
+
+      // One select per table, no pagination — ceiling is PostgREST's 1000 rows.
+      const [boxes, assignments, links, profiles] = await Promise.all([
+        supabase.from('nest_boxes').select('id,name,latitude,longitude').is('deleted_at', null),
+        supabase.from('assignments').select('id,name,assigned_to').is('deleted_at', null),
+        supabase.from('assignment_boxes').select('assignment_id,nest_box_id'),
+        supabase.from('profiles').select('id,email'),
+      ]);
+      const failed = [boxes, assignments, links, profiles].find((result) => result.error);
+      if (failed) return showSignIn(`Could not load data: ${failed.error.message}`);
+
+      const routeById = new Map(assignments.data.map((a) => [a.id, a]));
+      const emailById = new Map(profiles.data.map((p) => [p.id, p.email]));
+      const routesByBox = new Map(); // nest_box_id -> [{ name, email }, ...]
+      for (const link of links.data) {
+        const route = routeById.get(link.assignment_id);
+        if (!route) continue; // skip links left behind by a deleted route
+        const list = routesByBox.get(link.nest_box_id) ?? [];
+        list.push({ name: route.name, email: emailById.get(route.assigned_to) ?? 'unknown user' });
+        routesByBox.set(link.nest_box_id, list);
+      }
+
+      for (const box of boxes.data) {
+        const routes = routesByBox.get(box.id) ?? [];
+        L.circleMarker([box.latitude, box.longitude], {
+          radius: 6,
+          weight: 1,
+          color: '#374151',
+          fillColor: routes.length ? BLUE : GRAY,
+          fillOpacity: 0.95,
+        })
+          .bindTooltip(text(box.name))
+          .bindPopup(popup(box.name, routes))
+          .addTo(pins);
+      }
+
+      if (boxes.data.length) {
+        map.fitBounds(L.latLngBounds(boxes.data.map((b) => [b.latitude, b.longitude])), { padding: [24, 24] });
+      }
+    }
+
+    // Box and route names are user/file input: build DOM with textContent,
+    // never innerHTML (PLAN_2.md M14 — XSS).
+    function text(value) {
+      const span = document.createElement('span');
+      span.textContent = value;
+      return span;
+    }
+
+    function popup(name, routes) {
+      const wrap = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = name;
+      wrap.append(title);
+      if (routes.length === 0) wrap.append(text('No route'));
+      for (const route of routes) wrap.append(text(`${route.name} — ${route.email}`));
+      return wrap;
+    }
+
+    el('signin-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      el('signin-error').textContent = '';
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: el('email').value,
+        password: el('password').value,
+      });
+      if (error) return void (el('signin-error').textContent = error.message);
+      await showMapFor(data.user);
+    });
+
+    el('signout').addEventListener('click', signOut);
+
+    // Already signed in from a previous visit? Go straight to the map.
+    const { data } = await supabase.auth.getSession();
+    if (data.session) await showMapFor(data.session.user);
+    else showSignIn('');
+  </script>
+</body>
+
+</html>
