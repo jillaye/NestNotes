@@ -71,6 +71,7 @@
     }
 
     input,
+    select,
     button {
       font: inherit;
       padding: 0.55rem 0.65rem;
@@ -83,6 +84,11 @@
       color: #fff;
       border-color: #1d4ed8;
       cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
     }
 
     .error {
@@ -130,6 +136,75 @@
       border: 1px solid var(--border);
     }
 
+    #app > .body {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    #sidebar {
+      width: 22rem;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      overflow-y: auto;
+      border-right: 1px solid var(--line);
+    }
+
+    #sidebar h2 {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    #selected-line {
+      margin: 0;
+    }
+
+    .row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .row button {
+      flex: 1;
+    }
+
+    #routes {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    #routes li {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.5rem;
+      border: 1px solid var(--line);
+      border-radius: 0.4rem;
+    }
+
+    .route-name {
+      font-weight: 600;
+    }
+
+    .route-meta {
+      font-size: 0.8rem;
+      opacity: 0.75;
+    }
+
+    .route-delete {
+      margin-left: auto;
+      padding: 0.25rem 0.5rem;
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
     #map {
       flex: 1;
     }
@@ -153,10 +228,27 @@
       <span class="legend">
         <span><i style="background:#9ca3af"></i> no route</span>
         <span><i style="background:#1d4ed8"></i> on a route</span>
+        <span><i style="background:#f97316"></i> selected</span>
       </span>
       <button id="signout" type="button">Sign out</button>
     </header>
-    <div id="map"></div>
+    <div class="body">
+      <aside id="sidebar">
+        <h2>Assign boxes</h2>
+        <p id="selected-line"><strong id="selected-count">0</strong> selected</p>
+        <div class="row">
+          <button id="select-visible" type="button">Select visible</button>
+          <button id="clear" type="button">Clear</button>
+        </div>
+        <label>Route name <input id="route-name" type="text" placeholder="Test Route" /></label>
+        <label>Birder <select id="birder"></select></label>
+        <button id="assign" type="button" disabled>Assign 0 boxes</button>
+
+        <h2>Routes</h2>
+        <ul id="routes"></ul>
+      </aside>
+      <div id="map"></div>
+    </div>
   </section>
 
   <!-- Leaflet global `L` (classic script) must load before the module that uses it. -->
@@ -176,9 +268,20 @@
 
     const GRAY = '#9ca3af'; // box is on no route
     const BLUE = '#1d4ed8'; // box is on at least one route
+    const ORANGE = '#f97316'; // box is selected for assignment
 
     let map;  // created once, the first time an admin signs in
     let pins; // layer group holding the box markers
+    let hasFitted = false; // fit the view to all boxes only on the first load
+
+    // Latest server state, so selection and the sidebar re-render without a
+    // refetch (PLAN_2.md M15).
+    let boxList = [];             // active boxes
+    let assignments = [];         // active routes
+    let routesByBox = new Map();  // box id -> [{ name, email }, ...]
+    let emailById = new Map();    // profile id -> email
+    const selected = new Set();   // selected box ids
+    const markerById = new Map(); // box id -> circleMarker
 
     function showSignIn(message) {
       el('app').hidden = true;
@@ -188,6 +291,7 @@
 
     async function signOut() {
       await supabase.auth.signOut();
+      selected.clear();
       showSignIn('');
     }
 
@@ -227,21 +331,23 @@
     async function renderMap() {
       await ensureMap();
       map.invalidateSize();
-      pins.clearLayers();
 
       // One select per table, no pagination — ceiling is PostgREST's 1000 rows.
-      const [boxes, assignments, links, profiles] = await Promise.all([
+      const [boxes, assignmentRows, links, profiles] = await Promise.all([
         supabase.from('nest_boxes').select('id,name,latitude,longitude').is('deleted_at', null),
         supabase.from('assignments').select('id,name,assigned_to').is('deleted_at', null),
         supabase.from('assignment_boxes').select('assignment_id,nest_box_id'),
         supabase.from('profiles').select('id,email'),
       ]);
-      const failed = [boxes, assignments, links, profiles].find((result) => result.error);
+      const failed = [boxes, assignmentRows, links, profiles].find((result) => result.error);
       if (failed) return showSignIn(`Could not load data: ${failed.error.message}`);
 
-      const routeById = new Map(assignments.data.map((a) => [a.id, a]));
-      const emailById = new Map(profiles.data.map((p) => [p.id, p.email]));
-      const routesByBox = new Map(); // nest_box_id -> [{ name, email }, ...]
+      boxList = boxes.data;
+      assignments = assignmentRows.data;
+      emailById = new Map(profiles.data.map((p) => [p.id, p.email]));
+
+      const routeById = new Map(assignments.map((a) => [a.id, a]));
+      routesByBox = new Map(); // nest_box_id -> [{ name, email }, ...]
       for (const link of links.data) {
         const route = routeById.get(link.assignment_id);
         if (!route) continue; // skip links left behind by a deleted route
@@ -250,22 +356,40 @@
         routesByBox.set(link.nest_box_id, list);
       }
 
-      for (const box of boxes.data) {
-        const routes = routesByBox.get(box.id) ?? [];
-        L.circleMarker([box.latitude, box.longitude], {
+      // A selection can point at a box that just left the map: drop those ids.
+      const live = new Set(boxList.map((box) => box.id));
+      for (const id of [...selected]) if (!live.has(id)) selected.delete(id);
+
+      markerById.clear();
+      pins.clearLayers();
+      for (const box of boxList) {
+        const latlng = [box.latitude, box.longitude];
+        const dot = L.circleMarker(latlng, {
           radius: 6,
           weight: 1,
           color: '#374151',
-          fillColor: routes.length ? BLUE : GRAY,
+          fillColor: colorFor(box.id),
           fillOpacity: 0.95,
-        })
+          interactive: false, // the transparent hit target handles clicks
+        }).addTo(pins);
+        // The dot is only 12px across; an invisible 24px circle on top makes it
+        // easy to click and hover without changing how the pins look.
+        L.circleMarker(latlng, { radius: 12, stroke: false, fillOpacity: 0 })
           .bindTooltip(text(box.name))
-          .bindPopup(popup(box.name, routes))
+          .bindPopup(popup(box.name, routesByBox.get(box.id) ?? []))
+          .on('click', () => toggleSelect(box.id))
           .addTo(pins);
+        markerById.set(box.id, dot);
       }
 
-      if (boxes.data.length) {
-        map.fitBounds(L.latLngBounds(boxes.data.map((b) => [b.latitude, b.longitude])), { padding: [24, 24] });
+      fillBirderSelect(profiles.data);
+      renderRoutes(links.data);
+      refreshSelection();
+
+      // Fit once: a re-render after assign/delete keeps the admin's view.
+      if (!hasFitted && boxList.length) {
+        map.fitBounds(L.latLngBounds(boxList.map((b) => [b.latitude, b.longitude])), { padding: [24, 24] });
+        hasFitted = true;
       }
     }
 
@@ -287,6 +411,117 @@
       return wrap;
     }
 
+    // --- Select and assign (PLAN_2.md M15) ---
+
+    function colorFor(id) {
+      if (selected.has(id)) return ORANGE;
+      return (routesByBox.get(id) ?? []).length ? BLUE : GRAY;
+    }
+
+    function toggleSelect(id) {
+      if (selected.has(id)) selected.delete(id);
+      else selected.add(id);
+      refreshSelection();
+    }
+
+    function selectVisible() {
+      const bounds = map.getBounds();
+      for (const box of boxList) {
+        if (bounds.contains([box.latitude, box.longitude])) selected.add(box.id);
+      }
+      refreshSelection();
+    }
+
+    function refreshSelection() {
+      for (const [id, marker] of markerById) marker.setStyle({ fillColor: colorFor(id) });
+      el('selected-count').textContent = String(selected.size);
+      el('assign').textContent = `Assign ${selected.size} box${selected.size === 1 ? '' : 'es'}`;
+      el('assign').disabled = selected.size === 0;
+    }
+
+    async function assign() {
+      const name = el('route-name').value.trim();
+      const assignedTo = el('birder').value;
+      const ids = [...selected];
+      if (!name) return alert('Give the route a name.');
+      if (!assignedTo) return alert('Pick a birder.');
+
+      // Linking a box that is already on a route is fine; warn first.
+      const already = ids.filter((id) => (routesByBox.get(id) ?? []).length > 0).length;
+      if (already > 0) {
+        const noun = already === 1 ? 'box is' : 'boxes are';
+        if (!confirm(`${already} ${noun} already on another route. They'll be added to this one as well. Continue?`)) return;
+      }
+
+      const { error } = await supabase.rpc('assign_boxes', {
+        p_name: name,
+        p_assigned_to: assignedTo,
+        p_box_ids: ids,
+      });
+      if (error) return alert(error.message);
+      selected.clear();
+      el('route-name').value = '';
+      await renderMap();
+    }
+
+    function fillBirderSelect(profiles) {
+      const select = el('birder');
+      const previous = select.value;
+      select.replaceChildren();
+      for (const profile of [...profiles].sort((a, b) => a.email.localeCompare(b.email))) {
+        const option = document.createElement('option');
+        option.value = profile.id;
+        option.textContent = profile.email;
+        select.append(option);
+      }
+      if (previous) select.value = previous;
+    }
+
+    function renderRoutes(links) {
+      const countByRoute = new Map();
+      for (const link of links) countByRoute.set(link.assignment_id, (countByRoute.get(link.assignment_id) ?? 0) + 1);
+
+      const list = el('routes');
+      list.replaceChildren();
+      if (assignments.length === 0) {
+        const empty = document.createElement('li');
+        empty.textContent = 'No routes yet.';
+        list.append(empty);
+        return;
+      }
+
+      for (const route of assignments) {
+        const count = countByRoute.get(route.id) ?? 0;
+        const item = document.createElement('li');
+        const name = document.createElement('span');
+        name.className = 'route-name';
+        name.textContent = route.name;
+        const meta = document.createElement('span');
+        meta.className = 'route-meta';
+        meta.textContent = `${emailById.get(route.assigned_to) ?? 'unknown user'} · ${count} box${count === 1 ? '' : 'es'}`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'route-delete';
+        del.textContent = 'Delete';
+        del.addEventListener('click', () => deleteRoute(route));
+        item.append(name, meta, del);
+        list.append(item);
+      }
+    }
+
+    // Soft delete: the app's pull filters on assignments.deleted_at is null, so
+    // the route drops off phones. Its assignment_boxes rows stay behind and are
+    // ignored (PLAN_2.md M15).
+    async function deleteRoute(route) {
+      if (!confirm(`Delete route "${route.name}"? Its boxes stay on the master map.`)) return;
+      const { error } = await supabase
+        .from('assignments')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', route.id);
+      if (error) return alert(error.message);
+      await renderMap();
+    }
+
     el('signin-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       el('signin-error').textContent = '';
@@ -299,6 +534,12 @@
     });
 
     el('signout').addEventListener('click', signOut);
+    el('select-visible').addEventListener('click', selectVisible);
+    el('clear').addEventListener('click', () => {
+      selected.clear();
+      refreshSelection();
+    });
+    el('assign').addEventListener('click', assign);
 
     // Already signed in from a previous visit? Go straight to the map.
     const { data } = await supabase.auth.getSession();

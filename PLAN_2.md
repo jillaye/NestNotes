@@ -150,7 +150,7 @@ The whole page is a single file, `admin/index.html`.
 
 ---
 
-## M15: Admin web, select boxes and assign
+## M15: Admin web, select boxes and assign routes
 
 - Click a marker to toggle selection (orange). Buttons: **Select visible** (`map.getBounds().contains(...)`) and **Clear**.
   `ponytail:` no lasso or draw plugin. Zoom to an area, then Select visible.
