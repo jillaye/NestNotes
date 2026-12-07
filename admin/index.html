@@ -12,7 +12,23 @@
 
   <style>
     :root {
-      color-scheme: light;
+      /* Follow the OS light/dark setting (also themes native form controls). */
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --fg: #111827;
+      --border: #9ca3af;
+      --line: #e5e7eb;
+      --danger: #b91c1c;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --fg: #e5e7eb;
+        --border: #4b5563;
+        --line: #1f2937;
+        --danger: #f87171;
+      }
     }
 
     * {
@@ -22,6 +38,8 @@
     body {
       margin: 0;
       font: 15px/1.4 system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
     }
 
     [hidden] {
@@ -57,7 +75,7 @@
       font: inherit;
       padding: 0.55rem 0.65rem;
       border-radius: 0.4rem;
-      border: 1px solid #9ca3af;
+      border: 1px solid var(--border);
     }
 
     button {
@@ -68,7 +86,7 @@
     }
 
     .error {
-      color: #b91c1c;
+      color: var(--danger);
       min-height: 1.2em;
       margin: 0.75rem 0 0;
     }
@@ -84,7 +102,7 @@
       align-items: center;
       gap: 1rem;
       padding: 0.5rem 0.75rem;
-      border-bottom: 1px solid #e5e7eb;
+      border-bottom: 1px solid var(--line);
     }
 
     .who {
@@ -109,7 +127,7 @@
       height: 0.8rem;
       border-radius: 50%;
       display: inline-block;
-      border: 1px solid #374151;
+      border: 1px solid var(--border);
     }
 
     #map {
