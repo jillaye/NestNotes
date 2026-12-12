@@ -14,8 +14,10 @@ export type BoxConditionKey = (typeof BOX_CONDITIONS)[number]["key"];
 
 /**
  * Convert an ISO date string (YYYY-MM-DD) to MM/DD/YYYY display format.
+ * A null date (undated imported note) shows as "Undated".
  */
-export function toMDY(isoDate: string): string {
+export function toMDY(isoDate: string | null): string {
+  if (!isoDate) return "Undated";
   const [year, month, day] = isoDate.split("-");
   return `${Number(month)}/${Number(day)}/${year}`;
 }

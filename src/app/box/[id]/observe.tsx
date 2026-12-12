@@ -1,4 +1,5 @@
 import Stepper from "@/components/Stepper";
+import { useUser } from "@/components/UserProvider";
 import { getAppState, setAppState } from "@/db/app_state";
 import { getBoxById } from "@/db/boxes";
 import { addObservation } from "@/db/observations";
@@ -27,6 +28,7 @@ type FormKind = "nest" | "box";
 export default function ObserveScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
+  const { user } = useUser();
 
   const [box, setBox] = useState<NestBox | null>(null);
   const [loading, setLoading] = useState(true);
@@ -106,7 +108,7 @@ export default function ObserveScreen() {
       return;
     }
 
-    if (!id || !box) return;
+    if (!id || !box || !user) return;
 
     setSaving(true);
     try {
@@ -126,7 +128,7 @@ export default function ObserveScreen() {
           kind === "box" ? conditions.box_gone_pole_present : false,
         pole_cut_down: kind === "box" ? conditions.pole_cut_down : false,
         notes: notes.trim(),
-      });
+      }, user.id);
 
       router.back();
     } catch (error: unknown) {
@@ -150,6 +152,7 @@ export default function ObserveScreen() {
     id,
     box,
     db,
+    user,
   ]);
 
   if (loading) {

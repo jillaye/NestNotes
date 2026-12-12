@@ -10,7 +10,7 @@ import type { SQLiteDatabase } from "expo-sqlite";
  * `if (version < N)` steps — real installs exist from then on, so resets are no
  * longer acceptable. Upgrade path is the header comment, not code.
  */
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 /** The full current schema. Edit this in place as the schema evolves. */
 const CREATE_SCHEMA_SQL = `
@@ -26,7 +26,6 @@ const CREATE_SCHEMA_SQL = `
 
   CREATE TABLE nest_boxes (
     id TEXT PRIMARY KEY NOT NULL,
-    collection_id TEXT NOT NULL REFERENCES collections(id),
     name TEXT NOT NULL,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
@@ -37,11 +36,18 @@ const CREATE_SCHEMA_SQL = `
     sync_status TEXT NOT NULL DEFAULT 'pending'
   );
 
+  -- One box can be on any number of routes; the join carries the pairings.
+  CREATE TABLE assignment_boxes (
+    collection_id TEXT NOT NULL REFERENCES collections(id),
+    nest_box_id   TEXT NOT NULL REFERENCES nest_boxes(id),
+    PRIMARY KEY (collection_id, nest_box_id)
+  );
+
   CREATE TABLE observations (
     id TEXT PRIMARY KEY NOT NULL,
     nest_box_id TEXT NOT NULL REFERENCES nest_boxes(id),
     kind TEXT NOT NULL CHECK(kind IN ('nest', 'box', 'legacy')),
-    observed_on TEXT NOT NULL,
+    observed_on TEXT,
     inspector TEXT NOT NULL,
     nests INTEGER,
     eggs INTEGER,
@@ -62,12 +68,13 @@ const CREATE_SCHEMA_SQL = `
     value TEXT NOT NULL
   );
 
-  CREATE INDEX idx_nest_boxes_collection_id ON nest_boxes(collection_id);
+  CREATE INDEX idx_assignment_boxes_nest_box_id ON assignment_boxes(nest_box_id);
   CREATE INDEX idx_observations_nest_box_id ON observations(nest_box_id);
 `;
 
 /** Drop children before parents so foreign keys never block the reset. */
 const DROP_SCHEMA_SQL = `
+  DROP TABLE IF EXISTS assignment_boxes;
   DROP TABLE IF EXISTS observations;
   DROP TABLE IF EXISTS nest_boxes;
   DROP TABLE IF EXISTS collections;

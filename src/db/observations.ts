@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 import { randomUUID } from "expo-crypto";
 import type { Observation, ObservationKind, User } from "@/types";
-import { canDelete, LOCAL_USER_ID } from "@/lib/permissions";
+import { canDelete } from "@/lib/permissions";
 
 const now = (): string => new Date().toISOString();
 
@@ -23,6 +23,7 @@ export interface AddObservationInput {
 export async function addObservation(
   db: SQLiteDatabase,
   input: AddObservationInput,
+  userId: string,
 ): Promise<string> {
   const id = randomUUID();
   const ts = now();
@@ -42,7 +43,7 @@ export async function addObservation(
     input.box_gone_pole_present ? 1 : 0,
     input.pole_cut_down ? 1 : 0,
     input.notes,
-    LOCAL_USER_ID,
+    userId,
     ts,
   );
   return id;
@@ -66,7 +67,7 @@ export async function getObservationsByBox(
   nestBoxId: string,
 ): Promise<Observation[]> {
   const rows = await db.getAllAsync<Record<string, unknown>>(
-    "SELECT * FROM observations WHERE nest_box_id = ? AND deleted_at IS NULL ORDER BY observed_on DESC, updated_at DESC",
+    "SELECT * FROM observations WHERE nest_box_id = ? AND deleted_at IS NULL ORDER BY observed_on IS NULL, observed_on DESC, updated_at DESC",
     nestBoxId,
   );
   return rows.map(hydrateObservation);
@@ -80,8 +81,9 @@ export async function getObservationsByCollection(
   const rows = await db.getAllAsync<Record<string, unknown>>(
     `SELECT o.* FROM observations o
      JOIN nest_boxes nb ON nb.id = o.nest_box_id
-     WHERE nb.collection_id = ? AND o.deleted_at IS NULL AND nb.deleted_at IS NULL
-     ORDER BY o.observed_on DESC, o.updated_at DESC`,
+     JOIN assignment_boxes ab ON ab.nest_box_id = nb.id
+     WHERE ab.collection_id = ? AND o.deleted_at IS NULL AND nb.deleted_at IS NULL
+     ORDER BY o.observed_on IS NULL, o.observed_on DESC, o.updated_at DESC`,
     collectionId,
   );
   return rows.map(hydrateObservation);

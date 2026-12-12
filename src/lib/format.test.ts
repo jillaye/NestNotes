@@ -17,6 +17,10 @@ describe("toMDY", () => {
   it("works on first day of year", () => {
     assert.strictEqual(toMDY("2026-01-01"), "1/1/2026");
   });
+
+  it("returns 'Undated' for a null date", () => {
+    assert.strictEqual(toMDY(null), "Undated");
+  });
 });
 
 // ── parseMDY ─────────────────────────────────────────────────────────

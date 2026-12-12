@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 import { randomUUID } from "expo-crypto";
 import type { NestBox, User } from "@/types";
-import { canDelete, LOCAL_USER_ID } from "@/lib/permissions";
+import { canDelete } from "@/lib/permissions";
 
 const now = (): string => new Date().toISOString();
 
@@ -10,7 +10,10 @@ export async function getBoxesByCollection(
   collectionId: string,
 ): Promise<NestBox[]> {
   return db.getAllAsync<NestBox>(
-    "SELECT * FROM nest_boxes WHERE collection_id = ? AND deleted_at IS NULL ORDER BY name",
+    `SELECT b.* FROM nest_boxes b
+     JOIN assignment_boxes ab ON ab.nest_box_id = b.id
+     WHERE ab.collection_id = ? AND b.deleted_at IS NULL
+     ORDER BY b.name`,
     collectionId,
   );
 }
@@ -26,29 +29,30 @@ export async function getBoxById(
 }
 
 export interface AddBoxInput {
-  collection_id: string;
   name: string;
   latitude: number;
   longitude: number;
   properties_json?: string | null;
 }
 
+// ponytail: inserts the box row only — a future "add box" flow must also insert
+// its assignment_boxes link. Unwired for now (deferred to a later milestone).
 export async function addBox(
   db: SQLiteDatabase,
   input: AddBoxInput,
+  userId: string,
 ): Promise<string> {
   const id = randomUUID();
   const ts = now();
   await db.runAsync(
-    `INSERT INTO nest_boxes (id, collection_id, name, latitude, longitude, properties_json, created_by, updated_at, sync_status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+    `INSERT INTO nest_boxes (id, name, latitude, longitude, properties_json, created_by, updated_at, sync_status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
     id,
-    input.collection_id,
     input.name,
     input.latitude,
     input.longitude,
     input.properties_json ?? null,
-    LOCAL_USER_ID,
+    userId,
     ts,
   );
   return id;

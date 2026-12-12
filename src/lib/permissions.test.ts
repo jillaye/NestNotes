@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert";
-import { canDelete, LOCAL_USER } from "./permissions.ts";
+import { canDelete } from "./permissions.ts";
 import type { User } from "@/types";
 
 function makeUser(overrides: Partial<User> = {}): User {
@@ -29,10 +29,5 @@ describe("canDelete", () => {
     const birder = makeUser({ id: "birder-1", role: "birder" });
     const record = { created_by: "birder-2" };
     assert.strictEqual(canDelete(birder, record), false);
-  });
-
-  it("v1 local admin always passes", () => {
-    const record = { created_by: "anyone" };
-    assert.strictEqual(canDelete(LOCAL_USER, record), true);
   });
 });

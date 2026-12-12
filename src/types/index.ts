@@ -24,7 +24,6 @@ export interface Collection extends SyncColumns {
 }
 
 export interface NestBox extends SyncColumns {
-  collection_id: string;
   name: string;
   latitude: number;
   longitude: number;
@@ -35,13 +34,14 @@ export type ObservationKind = "nest" | "box" | "legacy";
 
 interface ObservationBase extends SyncColumns {
   nest_box_id: string;
-  observed_on: string;
+  observed_on: string | null;
   inspector: string;
   notes: string;
 }
 
 export interface NestObservation extends ObservationBase {
   kind: "nest";
+  observed_on: string;
   nests: number;
   eggs: number | null;
   chicks: number | null;
@@ -50,6 +50,7 @@ export interface NestObservation extends ObservationBase {
 
 export interface BoxObservation extends ObservationBase {
   kind: "box";
+  observed_on: string;
   nests: number | null;
   eggs: number | null;
   chicks: number | null;

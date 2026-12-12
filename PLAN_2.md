@@ -216,7 +216,7 @@ The whole page is a single file, `admin/index.html`.
   - the Import button and the delete/Export-first logic in `src/app/index.tsx`;
   - the Export button in `src/app/collection/[id].tsx`;
   - `src/lib/geojson.ts` and `src/lib/geojson.test.ts`;
-  - `importCollection`, `exportCollection`, `addCollection`, `updateCollection` and `deleteCollection` in `src/db/collections.ts` (Sync's cleanup deletes stale collections directly in SQL).
+  - `importCollection`, `exportCollection`, `addCollection`, `updateCollection` and `deleteCollection` in `src/db/collections.ts`. There is no phone-side delete button: when the admin removes a route, the next Sync's cleanup soft-deletes the stale rows directly in SQL (M18).
   - Then `npm uninstall expo-document-picker expo-sharing expo-file-system` and drop `"expo-sharing"` from the `app.json` plugins.
 - **`src/db/schema.ts` — local schema:**
 
@@ -251,9 +251,8 @@ A box on several routes keeps one box row, one note history.
 - **Queries** (join through `assignment_boxes` instead of a `nest_boxes.collection_id`):
   - `getBoxesByCollection` → `SELECT b.* FROM nest_boxes b JOIN assignment_boxes ab ON ab.nest_box_id = b.id WHERE ab.collection_id = ? AND b.deleted_at IS NULL ORDER BY b.name`;
   - `getAllCollections` → both count subqueries group by `ab.collection_id` over `assignment_boxes`;
-  - `deleteCollection`'s "soft-delete its boxes" step → soft-delete the boxes the route pointed at, via `assignment_boxes`, then the local join rows;
   - `getObservationsByCollection` → same join for its `WHERE`.
-- **Box sheet (`src/app/box/[id].tsx`):** show the route names the box is on (a `SELECT c.name … GROUP_CONCAT`) so a shared box is not a surprise in the field.
+- **Box sheet (`src/app/box/[id].tsx`):** show the route names the box is on (`getCollectionNamesByBox` runs a `SELECT c.name … ORDER BY c.name` returning rows joined in JS, so a route name containing a comma stays intact) so a shared box is not a surprise in the field.
 - **Sort order:** note queries become `ORDER BY observed_on IS NULL, observed_on DESC, updated_at DESC` so undated notes sort last.
 - **`src/lib/format.ts`:** `toMDY(null)` returns `"Undated"`; `format.test.ts` covers it.
 - **RBAC on the phone:** in `src/app/box/[id].tsx`, long-pressing a note line runs `canDelete(user, note)`. Allowed → confirm `Alert` → `deleteObservation(db, user, id)` (soft-delete, marks it to upload). Not allowed → no action, and the row gets `accessibilityHint="Long-press to delete"` only when deleting is allowed.

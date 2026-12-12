@@ -1,6 +1,9 @@
+import { useUser } from "@/components/UserProvider";
 import { getBoxById } from "@/db/boxes";
-import { getObservationsByBox } from "@/db/observations";
+import { getCollectionNamesByBox } from "@/db/collections";
+import { deleteObservation, getObservationsByBox } from "@/db/observations";
 import { summarize, toMDY } from "@/lib/format";
+import { canDelete } from "@/lib/permissions";
 import { directionsUrl } from "@/lib/maps";
 import type { NestBox, Observation } from "@/types";
 import {
@@ -26,9 +29,11 @@ import {
 export default function BoxSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
+  const { user } = useUser();
 
   const [box, setBox] = useState<NestBox | null>(null);
   const [observations, setObservations] = useState<Observation[]>([]);
+  const [routeNames, setRouteNames] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Load box on mount (doesn't change)
@@ -40,14 +45,19 @@ export default function BoxSheet() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
+    getCollectionNamesByBox(db, id).then(setRouteNames);
+  }, [db, id]);
+
+  const loadObservations = useCallback(() => {
+    if (!id) return;
+    getObservationsByBox(db, id).then(setObservations);
   }, [db, id]);
 
   // Refresh observations every time the screen gains focus (e.g. after saving)
   useFocusEffect(
     useCallback(() => {
-      if (!id) return;
-      getObservationsByBox(db, id).then(setObservations);
-    }, [db, id]),
+      loadObservations();
+    }, [loadObservations]),
   );
 
   const handleNavigate = useCallback(() => {
@@ -66,14 +76,58 @@ export default function BoxSheet() {
     router.push(`/box/${id}/observe` as unknown as never);
   }, [id]);
 
-  const renderObservation = useCallback(({ item }: { item: Observation }) => {
-    const summary = summarize(item);
-    const parts = [`${toMDY(item.observed_on)} · ${item.inspector}`];
-    if (summary) parts.push(summary);
-    if (item.notes) parts.push(item.notes);
+  // Long-press a note to delete it, but only when RBAC allows this user.
+  const handleDeleteObservation = useCallback(
+    (item: Observation) => {
+      if (!user || !canDelete(user, item)) return;
+      Alert.alert(
+        "Delete note",
+        "Delete this note? It is removed from this phone and on your next Sync.",
+        [
+          { text: "Cancel", style: "cancel", isPreferred: true },
+          {
+            text: "Delete",
+            style: "destructive",
+            onPress: async () => {
+              try {
+                await deleteObservation(db, user, item.id);
+                loadObservations();
+              } catch (error: unknown) {
+                Alert.alert(
+                  "Delete failed",
+                  error instanceof Error
+                    ? error.message
+                    : "Could not delete the note.",
+                );
+              }
+            },
+          },
+        ],
+      );
+    },
+    [db, user, loadObservations],
+  );
 
-    return <Text style={styles.noteLine}>{parts.join(" · ")}</Text>;
-  }, []);
+  const renderObservation = useCallback(
+    ({ item }: { item: Observation }) => {
+      const canRemove = user ? canDelete(user, item) : false;
+      const summary = summarize(item);
+      const parts = [`${toMDY(item.observed_on)} · ${item.inspector}`];
+      if (summary) parts.push(summary);
+      if (item.notes) parts.push(item.notes);
+
+      return (
+        <Pressable
+          onLongPress={() => handleDeleteObservation(item)}
+          disabled={!canRemove}
+          accessibilityHint={canRemove ? "Long-press to delete" : undefined}
+        >
+          <Text style={styles.noteLine}>{parts.join(" · ")}</Text>
+        </Pressable>
+      );
+    },
+    [user, handleDeleteObservation],
+  );
 
   if (loading) {
     return (
@@ -105,6 +159,13 @@ export default function BoxSheet() {
       <Text style={styles.coords}>
         {box.latitude.toFixed(6)}, {box.longitude.toFixed(6)}
       </Text>
+
+      {routeNames.length > 0 && (
+        <Text style={styles.routes}>
+          {routeNames.length === 1 ? "Route" : "Routes"}:{" "}
+          {routeNames.join(", ")}
+        </Text>
+      )}
 
       <View style={styles.buttons}>
         <Pressable
@@ -169,6 +230,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#666",
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    marginBottom: 4,
+  },
+  routes: {
+    fontSize: 13,
+    color: "#666",
     marginBottom: 16,
   },
   notesSection: {
