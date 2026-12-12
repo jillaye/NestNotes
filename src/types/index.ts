@@ -5,6 +5,7 @@ export type Role = "admin" | "birder";
 
 export interface User {
   id: string;
+  email: string;
   role: Role;
 }
 

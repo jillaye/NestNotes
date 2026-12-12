@@ -1,9 +1,9 @@
-import type { User, SyncColumns } from "@/types";
+import type { SyncColumns, User } from "@/types";
 
 /**
  * Check whether a user is allowed to delete a record.
  *
- * v1 rule (already the v2 rule): admin can delete anything;
+ * admin can delete anything;
  * birder can only delete records they created.
  *
  * With the v1 local user ({ id: 'local', role: 'admin' }) this always
@@ -19,4 +19,8 @@ export function canDelete(
 
 export const LOCAL_USER_ID = "local";
 
-export const LOCAL_USER: User = { id: LOCAL_USER_ID, role: "admin" };
+export const LOCAL_USER: User = {
+  id: LOCAL_USER_ID,
+  email: "local@nestnotes.local",
+  role: "admin",
+};

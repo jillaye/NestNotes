@@ -152,31 +152,55 @@ The whole page is a single file, `admin/index.html`.
 
 ## M15: Admin web, select boxes and assign routes
 
-- Click a marker to toggle selection (orange). Buttons: **Select visible** (`map.getBounds().contains(...)`) and **Clear**.
-  `ponytail:` no lasso or draw plugin. Zoom to an area, then Select visible.
-- Side panel: selected count, **Route name** input, **Birder** `<select>` (all profiles, by email), and **Assign N boxes** → `rpc('assign_boxes', …)` → reload the map.
-  If some selected boxes are already on a route, nothing moves — `confirm("2 boxes are already on another route. They'll be added to this one as well. Continue?")`.
-- **Routes** list: name · email · box count · **Delete**, which soft-deletes the assignment (`update assignments set deleted_at = now()`, after `confirm()`).
-  `ponytail:` deleting a route keeps its `assignment_boxes` rows. They are invisible to the app (the pull filters on `assignments.deleted_at is null`), so there is nothing to clean up.
-- Removing a single box from a route: deleting one `assignment_boxes` row. The box keeps its other routes and stays on the master map.
-  `ponytail:` no UI for it yet — deleting and re-creating the route is the workaround. Add a per-box "remove from this route" action when routes get edited by hand.
+**Selecting boxes**
 
-**Done when:** you assign 5 boxes to the birder as "Test Route", the pins turn blue, and Table Editor shows the assignment, 5 `assignment_boxes` rows, and `nest_boxes` still has zero `assignment_id` column. Assign 2 of those same boxes to a second route: the first route keeps all 5 and the pins stay blue with both routes named in the popup. Deleting a route turns a box gray only when it was on no other route. `scripts/rls-check.ts` still passes.
+- Click a marker to toggle it (selected boxes turn orange).
+- **Select visible** picks every box in the current view (`map.getBounds().contains(...)`); **Clear** deselects all.
+  `ponytail:` no lasso or draw plugin — zoom to the area you want, then Select visible.
+
+**Assigning a route**
+
+- The side panel shows the selected count, a **Route name** input, a **Birder** dropdown (all profiles, by email), and an **Assign N boxes** button.
+- Assign calls `rpc('assign_boxes', …)`, then reloads the map.
+- If any selected box is already on a route, nothing moves until you confirm: `"2 boxes are already on another route. They'll be added to this one as well. Continue?"`.
+
+**Managing routes**
+
+- The **Routes** list shows name · email · box count · **Delete**.
+- Delete soft-deletes the assignment (`update assignments set deleted_at = now()`, after a `confirm()`).
+  `ponytail:` the `assignment_boxes` rows stay behind, but the app's pull filters on `assignments.deleted_at is null`, so they're invisible and there's nothing to clean up.
+- Removing a single box from a route just deletes its `assignment_boxes` row — the box keeps its other routes and stays on the master map.
+  `ponytail:` no UI for that yet; delete and recreate the route as a workaround. Add a per-box "remove from this route" action when routes get edited by hand.
+
+**Done when:** you assign 5 boxes to the birder as "Test Route", the pins turn blue, and Table Editor shows the assignment, 5 `assignment_boxes` rows, and no `assignment_id` column on `nest_boxes`. Assign 2 of those same boxes to a second route: the first route keeps all 5, and the pins stay blue with both routes named in the popup. Deleting a route turns a box gray only when it was on no other route. `scripts/rls-check.ts` still passes.
 
 ---
 
 ## M16: Mobile, Supabase client and sign-in gate
 
-- `src/db/supabase.ts`: `import "expo-sqlite/localStorage/install"`, then `createClient(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_KEY, { auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } })`.
-  - Use dot access so Expo inlines the variables, and throw a readable error if either is missing.
-  - Use `AppState` to start auto-refresh when the app is active and stop it in the background.
-  - Try without `react-native-url-polyfill`. If supabase-js throws URL errors, **ask before adding it**.
-- `src/components/UserProvider.tsx`: a context `{ user, signIn, signOut }`.
-  - `signIn` = `signInWithPassword`, then read your own `profiles` row, then cache `{ id, email, role }` in `expo-sqlite/kv-store`.
-  - `user` starts from that cache synchronously, which is why the app opens offline.
-  - `signOut` clears the cache even if the network call fails.
+**Supabase client (`src/db/supabase.ts`)**
+
+- Install the SQLite-backed storage, then build the client:
+  `import "expo-sqlite/localStorage/install"`, then `createClient(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_KEY, { auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } })`.
+- Use dot access so Expo inlines the variables, and throw a readable error if either one is missing.
+- Use `AppState` to start auto-refresh when the app is active and stop it in the background.
+- Try without `react-native-url-polyfill`. If supabase-js throws URL errors, **ask before adding it**.
+
+**Session context (`src/components/UserProvider.tsx`)**
+
+- Expose a context `{ user, signIn, signOut }`.
+- `signIn` = `signInWithPassword`, then read your own `profiles` row, then cache `{ id, email, role }` in `expo-sqlite/kv-store`.
+- `user` starts from that cache synchronously, which is why the app opens offline.
+- `signOut` clears the cache even if the network call fails.
+
+**Sign-in screen (`src/app/sign-in.tsx`)**
+
+- Email and password fields (`autoCapitalize="none"`, `textContentType`), a 48dp button, and `KeyboardAvoidingView`.
+- A network failure shows "You need a connection to sign in the first time."
+
+**Wiring it up**
+
 - `src/types/index.ts`: add `email: string` to `User`.
-- `src/app/sign-in.tsx`: email and password fields (`autoCapitalize="none"`, `textContentType`), a 48dp button, `KeyboardAvoidingView`. A network failure shows "You need a connection to sign in the first time."
 - `src/app/_layout.tsx`: wrap in `<UserProvider>`. `<Stack.Protected guard={!user}>` for `sign-in`, `<Stack.Protected guard={!!user}>` for all existing screens.
 - `src/app/index.tsx` footer: "Signed in as … · **Sign out**".
 
@@ -218,7 +242,7 @@ The whole page is a single file, `admin/index.html`.
   CREATE INDEX idx_assignment_boxes_nest_box_id ON assignment_boxes(nest_box_id);
   ```
 
-```
+---
 
 A box on several routes keeps one box row, one note history.
 `SCHEMA_VERSION` → 6 (pre-release in-place edit per the rules — the local DB rebuilds, dev data is disposable).
@@ -304,4 +328,7 @@ New npm dependencies: **none** (`react-native-url-polyfill` only if M16 proves i
 ## Still deferred
 
 Add a box on the map (the `addBox` function exists, unwired), edit observations, rename boxes, split legacy notes, an admin "set date on note" tool for the undated imported notes, hard purge of soft-deleted rows, a role-management UI (use SQL for now), in-app password reset, and incremental and realtime sync.
+
+```
+
 ```

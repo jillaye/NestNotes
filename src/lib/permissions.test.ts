@@ -4,7 +4,12 @@ import { canDelete, LOCAL_USER } from "./permissions.ts";
 import type { User } from "@/types";
 
 function makeUser(overrides: Partial<User> = {}): User {
-  return { id: "user-id", role: "birder", ...overrides };
+  return {
+    id: "user-id",
+    email: "user@example.com",
+    role: "birder",
+    ...overrides,
+  };
 }
 
 describe("canDelete", () => {

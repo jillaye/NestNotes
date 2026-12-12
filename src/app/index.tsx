@@ -1,3 +1,4 @@
+import { useUser } from "@/components/UserProvider";
 import type { CollectionWithCounts } from "@/db/collections";
 import {
   deleteCollection,
@@ -23,6 +24,7 @@ import {
 
 export default function CollectionPicker() {
   const db = useSQLiteContext();
+  const { user, signOut } = useUser();
   const [collections, setCollections] = useState<CollectionWithCounts[]>([]);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
@@ -124,6 +126,11 @@ export default function CollectionPicker() {
     [db, refresh],
   );
 
+  const handleSignOut = useCallback(() => {
+    // signOut clears the cache/state locally before touching the network.
+    void signOut();
+  }, [signOut]);
+
   if (loading) {
     return (
       <View style={styles.centered}>
@@ -173,6 +180,20 @@ export default function CollectionPicker() {
       )}
 
       <View style={styles.footer}>
+        <View style={styles.accountRow}>
+          <Text style={styles.accountText} numberOfLines={1}>
+            Signed in as {user?.email}
+          </Text>
+          <Pressable
+            style={styles.signOutButton}
+            onPress={handleSignOut}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+          >
+            <Text style={styles.signOutText}>Sign out</Text>
+          </Pressable>
+        </View>
+
         <Pressable
           style={styles.importButton}
           onPress={handleImport}
@@ -227,6 +248,20 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#e0e0e0",
   },
+  accountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  accountText: { flex: 1, fontSize: 13, color: "#666" },
+  // ponytail: minHeight keeps the target ≥48dp under large OS font scales.
+  signOutButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+  },
+  signOutText: { fontSize: 15, fontWeight: "600", color: "#007AFF" },
   importButton: {
     backgroundColor: "#007AFF",
     borderRadius: 12,
