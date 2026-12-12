@@ -1,11 +1,13 @@
 import { useUser } from "@/components/UserProvider";
 import type { CollectionWithCounts } from "@/db/collections";
 import { getAllCollections } from "@/db/collections";
+import { pullAssignments } from "@/db/sync";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -18,14 +20,39 @@ export default function CollectionPicker() {
   const { user, signOut } = useUser();
   const [collections, setCollections] = useState<CollectionWithCounts[]>([]);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
 
+  const loadCollections = useCallback(() => {
+    return getAllCollections(db)
+      .then(setCollections)
+      .finally(() => setLoading(false));
+  }, [db]);
+
+  // Reload every time the list gains focus (e.g. after a note is saved).
   useFocusEffect(
     useCallback(() => {
-      getAllCollections(db)
-        .then(setCollections)
-        .finally(() => setLoading(false));
-    }, [db]),
+      void loadCollections();
+    }, [loadCollections]),
   );
+
+  const handleSync = useCallback(async () => {
+    if (!user || syncing) return;
+    setSyncing(true);
+    try {
+      await pullAssignments(db, user);
+      await loadCollections();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      Alert.alert(
+        "Sync failed",
+        /network|fetch|connection/i.test(message)
+          ? "No connection. Your notes are safe on this phone."
+          : message || "Could not sync right now.",
+      );
+    } finally {
+      setSyncing(false);
+    }
+  }, [db, user, syncing, loadCollections]);
 
   const handleSignOut = useCallback(() => {
     // signOut clears the cache/state locally before touching the network.
@@ -42,7 +69,24 @@ export default function CollectionPicker() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: "NestNotes" }} />
+      <Stack.Screen
+        options={{
+          title: "NestNotes",
+          headerRight: () => (
+            <Pressable
+              onPress={() => void handleSync()}
+              disabled={syncing}
+              accessibilityRole="button"
+              accessibilityLabel="Sync"
+              style={styles.syncButton}
+            >
+              <Text style={styles.syncText}>
+                {syncing ? "Syncing…" : "Sync"}
+              </Text>
+            </Pressable>
+          ),
+        }}
+      />
 
       {collections.length === 0 ? (
         <View style={styles.emptyState}>
@@ -133,4 +177,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   signOutText: { fontSize: 15, fontWeight: "600", color: "#007AFF" },
+  // ponytail: minHeight keeps the header target ≥44dp under large font scales.
+  syncButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
+  syncText: { fontSize: 16, fontWeight: "600", color: "#007AFF" },
 });

@@ -263,21 +263,40 @@ A box on several routes keeps one box row, one note history.
 
 ## M18: Mobile, download assignments (pull)
 
-- `src/lib/sync.ts` (pure):
-  - `toLocalRows(assignments)`: maps the nested server JSON to local `collections`, `nest_boxes`, `assignment_boxes` and `observations` rows. Booleans become 0/1, `properties` (jsonb) becomes `properties_json`, `observed_on` stays `YYYY-MM-DD` or null (undated legacy notes), and rows with `deleted_at` set are dropped. Each box is emitted **once** even when it is nested under two routes; `assignment_boxes` carries the pairings separately.
-  - `toServerObservation(o)`: the reverse, for the push (drops `sync_status`).
-  - `src/lib/sync.test.ts`: covers the null cases (`observed_on` kept as null, booleans → 0/1, dropped `deleted_at` rows) and asserts a mapped collection row's `created_by` equals the assignment's `created_by`.
-- `src/db/sync.ts`, `pullAssignments(db, user)`:
-  - One request: `supabase.from('assignments').select('id, name, created_by, assignment_boxes(nest_box_id), nest_boxes(*, observations(*))').eq('assigned_to', user.id).is('deleted_at', null)`.
-    `created_by` is required here: the local `collections.created_by` is `NOT NULL`. `nest_boxes(*)` and `observations(*)` return their own `created_by`.
-    `assignment_boxes(nest_box_id)` comes back nested on each assignment. `toLocalRows` flattens it into local `assignment_boxes` rows; each box appears **once** however many routes list it.
-  - One `withTransactionAsync`:
-    - collections: `INSERT … ON CONFLICT(id) DO UPDATE SET name = excluded.name, created_by = excluded.created_by, deleted_at = NULL`, with the assignment's `created_by` and `sync_status = 'synced'`.
-    - boxes: unconditional upsert, once per box (boxes are server-owned).
-    - `assignment_boxes`: upsert every pair the server returned. This is what puts a shared box on both routes.
-    - observations: upsert `… WHERE observations.sync_status = 'synced'` so local notes waiting to upload always win.
-    - **Cleanup, same transaction:** delete local `assignment_boxes` rows that did not come back, then soft-delete any local collection or box that no longer appears on any route, unless it holds notes waiting to upload. This is why the phone has no delete button: when the admin removes a route (or drops a box from one), the next Sync updates the phone.
-- `src/app/index.tsx` header: a **Sync** button (pull only for now). Offline shows "No connection. Your notes are safe on this phone."
+**`src/lib/sync.ts` — pure mapping (no native imports)**
+
+- `toLocalRows(assignments)` maps the nested server JSON to local `collections`, `nest_boxes`, `assignment_boxes` and `observations` rows. Each box is emitted **once** even when nested under two routes; `assignment_boxes` carries the pairings separately:
+  - booleans become 0/1;
+  - `properties` (jsonb) becomes `properties_json`;
+  - `observed_on` stays `YYYY-MM-DD` or null (undated legacy notes);
+  - rows with `deleted_at` set are dropped.
+- `toServerObservation(o)`: the reverse, for the push (drops `sync_status`).
+- `src/lib/sync.test.ts` covers the null cases (`observed_on` kept as null, booleans → 0/1, dropped `deleted_at` rows) and asserts a mapped collection row's `created_by` equals the assignment's `created_by`.
+
+**`src/db/sync.ts` — `pullAssignments(db, user)`**
+
+One request fetches the user's routes and everything under them:
+
+```js
+supabase.from('assignments')
+  .select('id, name, created_by, assignment_boxes(nest_box_id), nest_boxes(*, observations(*))')
+  .eq('assigned_to', user.id)
+  .is('deleted_at', null)
+```
+
+`created_by` is required here: the local `collections.created_by` is `NOT NULL`, and `nest_boxes(*)` / `observations(*)` return their own. The nested `assignment_boxes(nest_box_id)` is flattened by `toLocalRows` into local rows, so each box appears **once** however many routes list it.
+
+Then one `withTransactionAsync` writes it all:
+
+- **collections:** `INSERT … ON CONFLICT(id) DO UPDATE SET name = excluded.name, created_by = excluded.created_by, deleted_at = NULL`, with the assignment's `created_by` and `sync_status = 'synced'`.
+- **boxes:** unconditional upsert, once per box (boxes are server-owned).
+- **assignment_boxes:** upsert every pair the server returned — this is what puts a shared box on both routes.
+- **observations:** upsert `… WHERE observations.sync_status = 'synced'`, so local notes waiting to upload always win.
+- **cleanup (same transaction):** delete local `assignment_boxes` rows that did not come back, then soft-delete any local collection or box that no longer appears on any route unless it holds notes waiting to upload.
+
+Cleanup is why the phone has no delete button: when the admin removes a route (or drops a box from one), the next Sync updates the phone.
+
+**`src/app/index.tsx`** header: a **Sync** button (pull only for now). Offline shows "No connection. Your notes are safe on this phone."
 
 **Done when:** after M15 assigns "Test Route", Sync shows it in the list with 5 pins and their imported history, and a second Sync creates no duplicates. Give 2 of those boxes a second route as well (M15), Sync again: both routes appear, each listing the shared boxes, and a note taken on a shared box shows up in **both** maps' history — one box, one history. Now delete a route in M15 and Sync: the phone drops that route, and the shared boxes stay put with their notes intact.
 
