@@ -26,6 +26,8 @@ An admin picks boxes on a web map and assigns them to a birder as a named route.
 | Supabase is the single source of boxes and routes; the phone syncs instead of importing/exporting files                           | No file parsing on the phone; 3 npm dependencies dropped                     | —                                                                 |
 | Imported notes with no calendar date are undated (`observed_on` NULL, `legacy` kind only)                                         | 45 of the 140 notes are seasons like `Fall 2021`, which have no calendar day | —                                                                 |
 | A collection on the phone is a copy of a route. Sync removes anything no longer assigned unless it holds notes waiting to upload. | No delete button on the phone, no notes lost                                 | —                                                                 |
+| Android ships via the Play Store **internal testing** track (≤100 testers, no production gate); iPhone uses the web app (M22) | One codebase, two outputs, one Supabase; avoids Google's 12-tester/14-day production rule | Group capped at 100 testers; iOS web app is more fragile (Safari can evict storage) |
+
 
 ## Ground rules
 
@@ -278,10 +280,13 @@ A box on several routes keeps one box row, one note history.
 One request fetches the user's routes and everything under them:
 
 ```js
-supabase.from('assignments')
-  .select('id, name, created_by, assignment_boxes(nest_box_id), nest_boxes(*, observations(*))')
-  .eq('assigned_to', user.id)
-  .is('deleted_at', null)
+supabase
+  .from("assignments")
+  .select(
+    "id, name, created_by, assignment_boxes(nest_box_id), nest_boxes(*, observations(*))",
+  )
+  .eq("assigned_to", user.id)
+  .is("deleted_at", null);
 ```
 
 `created_by` is required here: the local `collections.created_by` is `NOT NULL`, and `nest_boxes(*)` / `observations(*)` return their own. The nested `assignment_boxes(nest_box_id)` is flattened by `toLocalRows` into local rows, so each box appears **once** however many routes list it.
@@ -317,20 +322,21 @@ Cleanup is why the phone has no delete button: when the admin removes a route (o
 **Done when:** a note taken in airplane mode on a Test Route box shows up in Table Editor `observations` after Sync with Wi-Fi back on, a note deleted on the phone has `deleted_at` set there too, the pending count drops to 0, and a second Sync uploads nothing. Start from a clean slate and walk it by hand.
 
 **Setup.**
+
 - **Supabase — clean slate:** Table Editor → `assignments` and `assignment_boxes` must be empty; if not, `delete from public.assignments;` (the join rows cascade). `profiles` shows the admin as `admin` and the birder as `birder`.
 - **Birder account:** `birder-test@example.com` is the birder's login, used **on the phone in the Expo Go app** (runbook step 2) — the admin page is browser-only and admins-only. A made-up address signs in fine: Auto Confirm means Supabase sends no email, and the plan never emails a password. Confirm it is **Confirmed** and set a known password:
   `select email, email_confirmed_at from auth.users where email = 'birder-test@example.com';`
   If `email_confirmed_at` is null, delete the user and re-create it with **Auto Confirm User** on; then Authentication → Users → ⋯ → **Reset password**. (Swap in `you+birder@example.com` only if you want the address to be real.)
 - **Birder phone:** reinstall the app in Expo Go (or clear its data) so no stale route lingers.
 
-1. **Admin webpage:** sign in as the admin → 132 gray boxes, no routes. Select 5 boxes (or **Select visible**), name it **Test Route**, pick the birder's email, **Assign 5 boxes** → the pins turn blue and the Routes list shows *Test Route · <birder email> · 5 boxes*. Supabase: `assignments` has 1 row, `assignment_boxes` 5.
+1. **Admin webpage:** sign in as the admin → 132 gray boxes, no routes. Select 5 boxes (or **Select visible**), name it **Test Route**, pick the birder's email, **Assign 5 boxes** → the pins turn blue and the Routes list shows _Test Route · <birder email> · 5 boxes_. Supabase: `assignments` has 1 row, `assignment_boxes` 5.
 2. **Mobile (birder):** sign in on Wi-Fi, tap **Sync** → the Test Route row shows "5 boxes" and the footer has no pending line.
 3. **Mobile (birder):** airplane mode **on**; open a Test Route box and save two notes via **New Observation**. The footer reads **"2 notes waiting to sync"**.
 4. **Mobile (birder):** tap **Sign out** → the guard warns the notes stay on this phone and upload next time this user signs in; tap **Cancel**.
 5. **Mobile (birder):** airplane mode **off**, tap **Sync** → the alert reads **"Uploaded 2 notes · 1 route, 5 boxes."** and the pending line disappears.
 6. **Supabase → Table Editor → `observations`:** the two new rows have `created_by` = the birder's user id and `deleted_at` empty.
 7. **Mobile (birder):** long-press one note → **Delete note → Delete** → the footer reads **"1 note waiting to sync"**; tap **Sync**.
-8. **Supabase:** that *same* row now has `deleted_at` set — no new row — and the footer pending line is gone.
+8. **Supabase:** that _same_ row now has `deleted_at` set — no new row — and the footer pending line is gone.
 9. **Mobile (birder):** tap **Sync** again → the alert reads **"Uploaded 0 notes · 1 route, 5 boxes."**; the Table Editor row count is unchanged.
 10. **Admin webpage:** select the same box from step 3 and assign a new **Admin Route** to the **admin's own** email → the pin stays blue (`assignment_boxes` now has 6 rows).
 11. **Mobile (admin):** sign the birder out first (its pending count is 0, so it is safe), sign in as the admin, tap **Sync** to pull Admin Route with the shared box and the birder's remaining note; long-press the **birder's** note → **Delete** → **Sync**.
@@ -342,28 +348,58 @@ Cleanup is why the phone has no delete button: when the admin removes a route (o
 
 ## M20: End-to-end field test and docs
 
-- [ ] Admin assigns a real route → birder Syncs on Wi-Fi → opens the map (to cache tiles) → airplane mode → takes nest and box notes → Sync back on Wi-Fi → the notes are in Supabase. Run this on Android and iPhone.
-- [ ] Re-run `scripts/rls-check.ts`.
-- [ ] README: replace the Import / Export / Delete sections with sign-in and Sync, then cover admin page usage and "open routes on Wi-Fi first".
-- [ ] SRS.md: the first screen now lists your assigned routes with a **Sync** button (no file import). Replace "RBAC deferred to v2" with the delivered behavior. Add `supabase/README` steps (migration order, seed, promoting an admin).
+- [ ] Admin assigns a real route → birder Syncs on Wi-Fi → opens the map (to cache tiles) → airplane mode → takes nest and box notes → Sync back on Wi-Fi → the notes are in Supabase. Run this on Android and iPhone. **Manual, on hardware.**
+- [x] Re-run `scripts/rls-check.ts`.
+- [x] README: replace the Import / Export / Delete sections with sign-in and Sync, then cover admin page usage and "open routes on Wi-Fi first".
+- [x] SRS.md: the first screen now lists your assigned routes with a **Sync** button (no file import). Replace "RBAC deferred to v2" with the delivered behavior. Add `supabase/README` steps (migration order, seed, promoting an admin).
 
 ---
 
-## M21: Build and distribute
+## M21: Android build & Google Play (internal testing)
 
-- [ ] `ios.bundleIdentifier` and `android.package` in `app.json`. Google Maps API key for Android release builds.
-- [ ] `.env` is gitignored, so EAS builds won't see it. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` with `npx eas-cli@latest env:create` for the preview and production environments.
-- [ ] `npx eas-cli@latest build --profile preview` → testers → `eas submit`.
+Goal: a signed Android app delivered to the group through the Play Store **internal testing** track — up to **100 testers**, no production access, and therefore **no 12-tester / 14-day closed-test gate** (that rule only guards *production* for new personal accounts). iPhone gets the **web app** in M22.
+
+- [ ] `app.json`: set `android.package` (e.g. `com.<you>.nestnotes`). iPhone uses the web app (M22), so `app.json` needs no iOS settings.
+- [ ] **Google Maps API key** (`react-native-maps` uses Google Maps on Android): enable **Maps SDK for Android** in Google Cloud, create a key restricted to your `android.package` + the release SHA-1, and set it under `android.config.googleMaps.apiKey` in `app.json`.
+      `ponytail:` the key ships inside the APK, so it is not a secret — the package + SHA-1 restriction is the protection, not hiding the key.
+- [ ] `.env` is gitignored, so EAS builds won't see it. Set the two public vars for the build environment (they are the publishable values, so this is safe):
+      `npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value <url>`
+      `npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_SUPABASE_KEY --value <key>`
+- [ ] `eas.json` (none exists yet): a `preview` profile that builds an installable **`.apk`** for hands-on testing, and a `production` profile that builds an **`.aab`** (`android.buildType: "app-bundle"`) for the Play internal-testing track. Set `submit.production.android.track` to `"internal"`.
+- [ ] Google Play Console ($25 one-time): create the app, then complete **Data safety** (location + account data), **Content rating**, and add a **privacy policy URL** — required because the app collects location and has accounts.
+- [ ] Upload the `.aab` to the **internal testing** track (first upload is manual; `npx eas-cli@latest submit --platform android` handles later ones), then add up to 100 testers by email and share the **opt-in link**. The app is not publicly listed, so the group installs from that link and gets updates automatically.
+      `ponytail:` internal testing is Google's QA track; using it as the group's delivery channel caps the group at 100 and keeps the app unlisted. Upgrade path: run the 12-tester / 14-day closed test to unlock production if the group ever grows past 100.
 - [ ] **At first release:** freeze `CREATE_SCHEMA_SQL` and switch to `PRAGMA user_version` steps (see `.clinerules/nestnotes.md`).
+
+**Done when:** a tester installs the app from the Play internal-testing opt-in link and sign-in → Sync → map → note → Sync works; a later `eas submit` updates the same testers with no reinstall; and the whole group is ≤100 testers.
+
+---
+
+## M22: iPhone web app (static export + PWA)
+
+Goal: the whole app runs in Safari on an iPhone **for free**. Android keeps the native app (M21); both talk to the **same Supabase**, so routes and notes are shared.
+
+- [ ] `app.json`: change `web.output` from `"server"` to `"static"`, so `npx expo export --platform web` writes a static site to `dist/` with no Node server.
+- [ ] **Web map.** `react-native-maps` is iOS/Android only, so the collection map is blank on web. Add `src/app/collection/[id].web.tsx` that draws the boxes with **Leaflet** (the same library `admin/index.html` uses); the native `[id].tsx` stays for Android.
+      `ponytail:` reuse the Leaflet CDN/SRI block from `admin/index.html` and keep the two maps as separate files rather than one abstraction. If the CDN-global approach fights React's lifecycle, `npm install leaflet` — **ask first** (new dependency).
+- [ ] **expo-sqlite on web.** Add `metro.config.js` (none exists yet) that (a) pushes `"wasm"` onto `config.resolver.assetExts` and (b) sets `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Opener-Policy: same-origin` (SharedArrayBuffer). See the expo-sqlite "Web setup" docs.
+- [ ] **Supabase auth storage.** `src/db/supabase.ts` reads `localStorage` (installed by `expo-sqlite/localStorage/install`). On web the browser already has `localStorage`; confirm the session survives a reload and add a `.web.ts` variant only if the polyfill misbehaves.
+- [ ] **Host with custom headers.** Deploy `dist/` to Netlify / Cloudflare Pages / Vercel (free tiers) with a `_headers` (or `vercel.json`) file sending the two COOP/COEP headers. GitHub Pages cannot set response headers, so it is out.
+- [ ] **PWA polish.** Add `public/manifest.json` (name, icons, `display: "standalone"`, `start_url`) so **Add to Home Screen** gives a full-screen app icon.
+- [ ] **Test on a real iPhone** over HTTPS: sign in, Sync a route, take a note in airplane mode, Sync back on Wi-Fi, and see it in Supabase.
+      `ponytail:` iOS can evict a web app's storage, so keep Sync frequent — Supabase is the durable copy. Upgrade path: call `navigator.storage.persist()` at first launch.
+
+**Done when:** an iPhone user opens the hosted URL in Safari, taps Add to Home Screen, signs in, Syncs a route, takes a note in airplane mode, and finds it in Supabase after syncing on Wi-Fi — all for free; the M21 Android app shows the same routes and note history.
 
 ---
 
 ## Files touched (whole plan)
 
 New: `supabase/migrations/0001_init.sql`, `scripts/seed-boxes.ts` (+ `.test.ts`), `scripts/rls-check.ts`, `admin/index.html`, `src/db/supabase.ts`, `src/db/sync.ts`, `src/lib/sync.ts` (+ `.test.ts`), `src/components/UserProvider.tsx`, `src/app/sign-in.tsx`.
+New (M21–M22 distribution): `eas.json`, `metro.config.js`, `src/app/collection/[id].web.tsx`, `public/manifest.json`, and the host header file (`_headers` or `vercel.json`).
 Edited: `src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/collection/[id].tsx`, `src/app/box/[id].tsx`, `src/app/box/[id]/observe.tsx`, `src/db/{schema,collections,boxes,observations}.ts`, `src/lib/{permissions,format}.ts`, `src/lib/{permissions,format}.test.ts`, `src/types/index.ts`, `package.json` (test script + removed deps), `app.json`, `.gitignore`, `README.md`, `SRS.md`.
 Removed npm dependencies: `expo-document-picker`, `expo-sharing`, `expo-file-system`.
-New npm dependencies: **none** (`react-native-url-polyfill` only if M16 proves it necessary, and only after asking).
+New npm dependencies: **none** (`react-native-url-polyfill` only if M16 proves it necessary, and only after asking; `leaflet` only if the M22 CDN approach fails, and only after asking).
 
 ## Still deferred
 

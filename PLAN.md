@@ -208,7 +208,7 @@ Indexes: `nest_boxes(collection_id)`, `observations(box_id)`.
 ## M10: Build & distribute
 
 - [ ] Google Maps API key for Android release builds (`android.config.googleMaps.apiKey`). Not needed in Expo Go.
-- [ ] `ios.bundleIdentifier` and `android.package` in `app.json`.
+- [ ] `android.package` in `app.json`.
 - [ ] `npx eas-cli@latest build --profile preview` for testers, then `eas submit`.
 
 ---
