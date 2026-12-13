@@ -292,7 +292,7 @@ Then one `withTransactionAsync` writes it all:
 - **boxes:** unconditional upsert, once per box (boxes are server-owned).
 - **assignment_boxes:** upsert every pair the server returned — this is what puts a shared box on both routes.
 - **observations:** upsert `… WHERE observations.sync_status = 'synced'`, so local notes waiting to upload always win.
-- **cleanup (same transaction):** delete local `assignment_boxes` rows that did not come back, then soft-delete any local collection or box that no longer appears on any route unless it holds notes waiting to upload.
+- **cleanup (same transaction):** delete local `assignment_boxes` rows that did not come back — but keep a box that still holds a note waiting to upload, so the route the guard below keeps alive renders with that box rather than empty — then soft-delete any local collection or box that no longer appears on any route unless it holds notes waiting to upload.
 
 Cleanup is why the phone has no delete button: when the admin removes a route (or drops a box from one), the next Sync updates the phone.
 
@@ -314,7 +314,29 @@ Cleanup is why the phone has no delete button: when the admin removes a route (o
 - Footer: "N notes waiting to sync" (one `COUNT`), so field users know they still need to sync.
 - Sign out guard: signing out with pending notes warns that they stay on this phone and upload next time that user signs in.
 
-**Done when:** a note taken in airplane mode on a Test Route box shows up in Table Editor `observations` after Sync with Wi-Fi back on, a note deleted on the phone has `deleted_at` set there too, the pending count drops to 0, and a second Sync uploads nothing.
+**Done when:** a note taken in airplane mode on a Test Route box shows up in Table Editor `observations` after Sync with Wi-Fi back on, a note deleted on the phone has `deleted_at` set there too, the pending count drops to 0, and a second Sync uploads nothing. Start from a clean slate and walk it by hand.
+
+**Setup.**
+- **Supabase — clean slate:** Table Editor → `assignments` and `assignment_boxes` must be empty; if not, `delete from public.assignments;` (the join rows cascade). `profiles` shows the admin as `admin` and the birder as `birder`.
+- **Birder account:** `birder-test@example.com` is the birder's login, used **on the phone in the Expo Go app** (runbook step 2) — the admin page is browser-only and admins-only. A made-up address signs in fine: Auto Confirm means Supabase sends no email, and the plan never emails a password. Confirm it is **Confirmed** and set a known password:
+  `select email, email_confirmed_at from auth.users where email = 'birder-test@example.com';`
+  If `email_confirmed_at` is null, delete the user and re-create it with **Auto Confirm User** on; then Authentication → Users → ⋯ → **Reset password**. (Swap in `you+birder@example.com` only if you want the address to be real.)
+- **Birder phone:** reinstall the app in Expo Go (or clear its data) so no stale route lingers.
+
+1. **Admin webpage:** sign in as the admin → 132 gray boxes, no routes. Select 5 boxes (or **Select visible**), name it **Test Route**, pick the birder's email, **Assign 5 boxes** → the pins turn blue and the Routes list shows *Test Route · <birder email> · 5 boxes*. Supabase: `assignments` has 1 row, `assignment_boxes` 5.
+2. **Mobile (birder):** sign in on Wi-Fi, tap **Sync** → the Test Route row shows "5 boxes" and the footer has no pending line.
+3. **Mobile (birder):** airplane mode **on**; open a Test Route box and save two notes via **New Observation**. The footer reads **"2 notes waiting to sync"**.
+4. **Mobile (birder):** tap **Sign out** → the guard warns the notes stay on this phone and upload next time this user signs in; tap **Cancel**.
+5. **Mobile (birder):** airplane mode **off**, tap **Sync** → the alert reads **"Uploaded 2 notes · 1 route, 5 boxes."** and the pending line disappears.
+6. **Supabase → Table Editor → `observations`:** the two new rows have `created_by` = the birder's user id and `deleted_at` empty.
+7. **Mobile (birder):** long-press one note → **Delete note → Delete** → the footer reads **"1 note waiting to sync"**; tap **Sync**.
+8. **Supabase:** that *same* row now has `deleted_at` set — no new row — and the footer pending line is gone.
+9. **Mobile (birder):** tap **Sync** again → the alert reads **"Uploaded 0 notes · 1 route, 5 boxes."**; the Table Editor row count is unchanged.
+10. **Admin webpage:** select the same box from step 3 and assign a new **Admin Route** to the **admin's own** email → the pin stays blue (`assignment_boxes` now has 6 rows).
+11. **Mobile (admin):** sign the birder out first (its pending count is 0, so it is safe), sign in as the admin, tap **Sync** to pull Admin Route with the shared box and the birder's remaining note; long-press the **birder's** note → **Delete** → **Sync**.
+12. **Supabase → Table Editor → `observations`:** that note's `deleted_at` is now set even though `created_by` is still the birder's id — the delete was delivered as an **UPDATE**, not as an insert the RLS insert policy would have rejected (step 11 works).
+
+`npm test`, `npx expo lint` and `npx tsc --noEmit` pass.
 
 ---
 

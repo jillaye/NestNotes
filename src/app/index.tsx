@@ -1,7 +1,8 @@
 import { useUser } from "@/components/UserProvider";
 import type { CollectionWithCounts } from "@/db/collections";
 import { getAllCollections } from "@/db/collections";
-import { pullAssignments } from "@/db/sync";
+import { getPendingObservationCount } from "@/db/observations";
+import { pullAssignments, pushObservations } from "@/db/sync";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
@@ -17,30 +18,48 @@ import {
 
 export default function CollectionPicker() {
   const db = useSQLiteContext();
-  const { user, signOut } = useUser();
+  const { user, signOut, refreshProfile } = useUser();
   const [collections, setCollections] = useState<CollectionWithCounts[]>([]);
+  const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
 
-  const loadCollections = useCallback(() => {
-    return getAllCollections(db)
-      .then(setCollections)
+  const load = useCallback(() => {
+    if (!user) return Promise.resolve();
+    return Promise.all([
+      getAllCollections(db),
+      getPendingObservationCount(db, user.id),
+    ])
+      .then(([cols, pending]) => {
+        setCollections(cols);
+        setPendingCount(pending);
+      })
       .finally(() => setLoading(false));
-  }, [db]);
+  }, [db, user]);
 
   // Reload every time the list gains focus (e.g. after a note is saved).
   useFocusEffect(
     useCallback(() => {
-      void loadCollections();
-    }, [loadCollections]),
+      void load();
+    }, [load]),
   );
 
   const handleSync = useCallback(async () => {
     if (!user || syncing) return;
     setSyncing(true);
     try {
-      await pullAssignments(db, user);
-      await loadCollections();
+      // Push the phone's notes up, then pull the routes down.
+      const pushed = await pushObservations(db, user);
+      const pulled = await pullAssignments(db, user);
+      await refreshProfile();
+      await load();
+      const noteWord = pushed.uploaded === 1 ? "note" : "notes";
+      const routeWord = pulled.collections === 1 ? "route" : "routes";
+      const boxWord = pulled.boxes === 1 ? "box" : "boxes";
+      Alert.alert(
+        "Sync complete",
+        `Uploaded ${pushed.uploaded} ${noteWord} · ${pulled.collections} ${routeWord}, ${pulled.boxes} ${boxWord}.`,
+      );
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
       Alert.alert(
@@ -52,12 +71,29 @@ export default function CollectionPicker() {
     } finally {
       setSyncing(false);
     }
-  }, [db, user, syncing, loadCollections]);
+  }, [db, user, syncing, refreshProfile, load]);
 
   const handleSignOut = useCallback(() => {
-    // signOut clears the cache/state locally before touching the network.
+    // Pending notes stay put and upload next time this user signs in, so warn
+    // before dropping the session.
+    if (pendingCount > 0) {
+      Alert.alert(
+        "Sign out?",
+        `${pendingCount} ${pendingCount === 1 ? "note" : "notes"} waiting to sync will stay on this phone and upload next time you sign in.`,
+        [
+          { text: "Cancel", style: "cancel", isPreferred: true },
+          {
+            text: "Sign out",
+            style: "destructive",
+            // signOut clears the cache/state locally before touching the network.
+            onPress: () => void signOut(),
+          },
+        ],
+      );
+      return;
+    }
     void signOut();
-  }, [signOut]);
+  }, [pendingCount, signOut]);
 
   if (loading) {
     return (
@@ -116,6 +152,12 @@ export default function CollectionPicker() {
       )}
 
       <View style={styles.footer}>
+        {pendingCount > 0 && (
+          <Text style={styles.pendingText}>
+            {pendingCount} {pendingCount === 1 ? "note" : "notes"} waiting to
+            sync
+          </Text>
+        )}
         <View style={styles.accountRow}>
           <Text style={styles.accountText} numberOfLines={1}>
             Signed in as {user?.email}
@@ -163,6 +205,12 @@ const styles = StyleSheet.create({
     padding: 16,
     borderTopWidth: 1,
     borderTopColor: "#e0e0e0",
+  },
+  pendingText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#B26A00",
+    marginBottom: 8,
   },
   accountRow: {
     flexDirection: "row",

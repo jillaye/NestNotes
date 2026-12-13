@@ -49,7 +49,7 @@ export async function addObservation(
   return id;
 }
 
-function hydrateObservation(row: Record<string, unknown>): Observation {
+export function hydrateObservation(row: Record<string, unknown>): Observation {
   return {
     ...row,
     nests: row.nests ?? null,
@@ -87,6 +87,27 @@ export async function getObservationsByCollection(
     collectionId,
   );
   return rows.map(hydrateObservation);
+}
+
+/**
+ * Count the notes this user's next Sync will upload: their own notes still
+ * waiting (created_by) plus any soft-delete made on this phone — an admin's
+ * delete of someone else's note carries the original author's created_by.
+ *
+ * ponytail: one COUNT, so the footer can show "N notes waiting to sync".
+ * Ceiling: a note left by a previous user on a shared phone shows 0 here and
+ * uploads only when that user signs back in (that is the sign-out guard's point).
+ */
+export async function getPendingObservationCount(
+  db: SQLiteDatabase,
+  userId: string,
+): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM observations
+     WHERE sync_status = 'pending' AND (deleted_at IS NOT NULL OR created_by = ?)`,
+    userId,
+  );
+  return row?.n ?? 0;
 }
 
 export async function getObservationById(

@@ -23,10 +23,24 @@ function readCachedUser(): User | null {
   }
 }
 
+/** Read a profile row and shape it into the cached user. Throws if it fails. */
+async function fetchProfile(id: string): Promise<User> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("email, role")
+    .eq("id", id)
+    .single();
+  if (error) throw error;
+  const { email, role } = data as { email: string; role: Role };
+  return { id, email, role };
+}
+
 interface UserContextValue {
   user: User | null;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Re-read the cached user's profile (role can change server-side). */
+  refreshProfile: () => Promise<void>;
 }
 
 const UserContext = createContext<UserContextValue | null>(null);
@@ -42,27 +56,29 @@ export function UserProvider({ children }: { children: ReactNode }) {
     });
     if (error) throw error;
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("email, role")
-      .eq("id", data.user.id)
-      .single();
-
-    if (profileError) {
+    let next: User;
+    try {
+      next = await fetchProfile(data.user.id);
+    } catch (profileError) {
       // No profile means no role: don't leave a half-signed-in session behind.
       await supabase.auth.signOut();
       throw profileError;
     }
 
-    const { email: profileEmail, role } = profile as {
-      email: string;
-      role: Role;
-    };
-    const next: User = { id: data.user.id, email: profileEmail, role };
-
     Storage.setItemSync(USER_CACHE_KEY, JSON.stringify(next));
     setUser(next);
   }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (!user) return;
+    try {
+      const next = await fetchProfile(user.id);
+      Storage.setItemSync(USER_CACHE_KEY, JSON.stringify(next));
+      setUser(next);
+    } catch {
+      // Offline or transient: keep the cached user/role rather than sign out.
+    }
+  }, [user]);
 
   const signOut = useCallback(async () => {
     // Clear local state first: it must succeed even if the network call fails.
@@ -76,7 +92,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <UserContext.Provider value={{ user, signIn, signOut }}>
+    <UserContext.Provider value={{ user, signIn, signOut, refreshProfile }}>
       {children}
     </UserContext.Provider>
   );

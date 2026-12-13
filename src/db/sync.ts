@@ -1,7 +1,84 @@
 import type { SQLiteDatabase } from "expo-sqlite";
+import { hydrateObservation } from "@/db/observations";
 import { supabase } from "@/db/supabase";
-import { toLocalRows, type ServerAssignment } from "@/lib/sync";
+import { toLocalRows, toServerObservation, type ServerAssignment } from "@/lib/sync";
 import type { User } from "@/types";
+
+export interface PushResult {
+  uploaded: number;
+  deleted: number;
+}
+
+/** Flip pending rows to synced in one statement (ids are local uuids). */
+async function markSynced(db: SQLiteDatabase, ids: string[]): Promise<void> {
+  await db.runAsync(
+    `UPDATE observations SET sync_status = 'synced' WHERE id IN (${ids
+      .map(() => "?")
+      .join(", ")})`,
+    ...ids,
+  );
+}
+
+/**
+ * Upload this user's notes to the server, in two passes:
+ *
+ *  - Active rows (new notes) are upserted, so a re-sync is idempotent. Only the
+ *    signed-in user's own notes go up; a note left by a previous user on a
+ *    shared phone waits until that user signs in again (the sign-out guard).
+ *  - Soft-deleted rows are sent as an UPDATE, never an upsert: Postgres checks
+ *    the insert policy's WITH CHECK even for a row that already exists, so an
+ *    admin deleting a birder's note would be rejected as if it were a new row.
+ *    This pass is not filtered by created_by for that same reason.
+ *
+ * On success each batch is marked synced. ponytail: there is no edit UI, so a
+ * note can't change between the SELECT and the upload — no timestamp compare.
+ */
+export async function pushObservations(
+  db: SQLiteDatabase,
+  user: User,
+): Promise<PushResult> {
+  const active = (
+    await db.getAllAsync<Record<string, unknown>>(
+      `SELECT * FROM observations
+       WHERE sync_status = 'pending' AND deleted_at IS NULL AND created_by = ?`,
+      user.id,
+    )
+  ).map(hydrateObservation);
+
+  const deleted = await db.getAllAsync<{ id: string }>(
+    `SELECT id FROM observations
+     WHERE sync_status = 'pending' AND deleted_at IS NOT NULL`,
+  );
+
+  if (active.length > 0) {
+    const { error } = await supabase
+      .from("observations")
+      .upsert(active.map((o) => toServerObservation(o)));
+    if (error) throw error;
+    await markSynced(
+      db,
+      active.map((o) => o.id),
+    );
+  }
+
+  if (deleted.length > 0) {
+    const ts = new Date().toISOString();
+    const { error } = await supabase
+      .from("observations")
+      .update({ deleted_at: ts, updated_at: ts })
+      .in(
+        "id",
+        deleted.map((d) => d.id),
+      );
+    if (error) throw error;
+    await markSynced(
+      db,
+      deleted.map((d) => d.id),
+    );
+  }
+
+  return { uploaded: active.length, deleted: deleted.length };
+}
 
 export interface PullResult {
   collections: number;
@@ -126,20 +203,29 @@ export async function pullAssignments(
     );
 
     // Drop local pairings the server no longer lists: a box removed from a
-    // route, or a whole route. ponytail: one DELETE keyed on the uuid pair; a
-    // temp table is only worth it past a few thousand boxes.
+    // route, or a whole route. A box that still holds a note waiting to upload
+    // keeps its pairing, so the route the guard above preserved renders *with*
+    // that box (never empty) and the note stays reachable — without this the
+    // guard keeps the route but this delete would orphan its box.
+    // ponytail: one DELETE keyed on the uuid pair; a temp table is only worth
+    // it past a few thousand boxes.
     const pairs = rows.assignmentBoxes;
-    if (pairs.length === 0) {
-      await db.runAsync("DELETE FROM assignment_boxes");
-    } else {
-      await db.runAsync(
-        `DELETE FROM assignment_boxes
-         WHERE (collection_id || ':' || nest_box_id) NOT IN (${pairs
-           .map(() => "?")
-           .join(", ")})`,
-        ...pairs.map((p) => `${p.collection_id}:${p.nest_box_id}`),
-      );
-    }
+    const stalePairs =
+      pairs.length > 0
+        ? `(collection_id || ':' || nest_box_id) NOT IN (${pairs
+            .map(() => "?")
+            .join(", ")})`
+        : "1 = 1";
+    await db.runAsync(
+      `DELETE FROM assignment_boxes
+       WHERE ${stalePairs}
+         AND NOT EXISTS (
+           SELECT 1 FROM observations o
+           WHERE o.nest_box_id = assignment_boxes.nest_box_id
+             AND o.sync_status = 'pending'
+         )`,
+      ...pairs.map((p) => `${p.collection_id}:${p.nest_box_id}`),
+    );
 
     // Now that the pairings are accurate: soft-delete boxes no longer on any
     // live route, with the same note guard.
