@@ -120,7 +120,7 @@ Indexes: `nest_boxes(collection_id)`, `observations(box_id)`.
 
 ## M6: Observation screen & Nest Note
 
-- `src/app/box/[id]/observe.tsx`: two large buttons, **Box present – Take New Note** and **Box missing – Take New Note**, which switch the form on the same screen (`ponytail:` no extra routes).
+- `src/app/box/[id]/observe.tsx`: the choice screen — two large buttons, **Box present – Take New Note** and **Box missing – Take New Note**. Each pushes its own route, `/box/[id]/note?kind=nest|box` (`src/app/box/[id]/note.tsx`), so the system back button returns to this choice screen instead of skipping straight to the sheet.
 - Shared fields:
   - **Date**: `TextInput` prefilled with today's date as `MM/DD/YYYY`, editable, validated by `parseMDY` on save.
   - **Inspector**: prefilled with the last name used (`expo-sqlite/kv-store`), saved on submit.
@@ -135,8 +135,8 @@ Indexes: `nest_boxes(collection_id)`, `observations(box_id)`.
 
 ## M7: Box Note (box missing)
 
-- Same screen, "missing" form: the shared fields plus three multi-select checkbox rows (large `Pressable` rows):
-  could not find box at all / box gone, pole still there / pole cut down.
+- Same `/box/[id]/note` route with `kind=box`, the "missing" form: the shared fields plus three multi-select checkbox rows (large `Pressable` rows):
+  could not find box at all / box gone, pole still there / pole/tree cut down.
 - At least one box must be checked. Saves `kind: 'box'`.
 
 **Done when:** a box note with 2 items and notes saves and shows correctly, and saving with nothing checked is blocked.
@@ -197,8 +197,7 @@ Indexes: `nest_boxes(collection_id)`, `observations(box_id)`.
       local `file://` URI handed back by the document picker), so the flow is offline by
       construction. The on-device pass is still manual.
 - [ ] Large OS font sizes and dark mode check.
-      `ponytail:` code side done — the app is pinned to light (`userInterfaceStyle: "light"`
-      + `<StatusBar style="dark" />`) so the hardcoded high-contrast field styles match the
+      `ponytail:` code side done — the app is pinned to light (`userInterfaceStyle: "light"` + `<StatusBar style="dark" />`) so the hardcoded high-contrast field styles match the
       native header and status bar, and `Stepper` grows with the OS font size instead of
       clipping. The on-device glance is still manual.
 - [x] Remove leftover dev code. Update the README (offline map tip, import/export/delete).

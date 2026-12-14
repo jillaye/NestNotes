@@ -7,7 +7,7 @@ import type { Observation } from "@/types";
 export const BOX_CONDITIONS = [
   { key: "box_not_found", label: "Could not find box at all" },
   { key: "box_gone_pole_present", label: "Box gone, pole still there" },
-  { key: "pole_cut_down", label: "Pole cut down" },
+  { key: "pole_cut_down", label: "Pole/tree cut down" },
 ] as const;
 
 export type BoxConditionKey = (typeof BOX_CONDITIONS)[number]["key"];

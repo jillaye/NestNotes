@@ -31,6 +31,10 @@ function RootNavigator() {
           name="box/[id]/observe"
           options={{ presentation: "card" }}
         />
+        <Stack.Screen
+          name="box/[id]/note"
+          options={{ presentation: "card" }}
+        />
       </Stack.Protected>
     </Stack>
   );

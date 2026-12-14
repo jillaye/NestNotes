@@ -1,7 +1,7 @@
-import { describe, it } from "node:test";
-import assert from "node:assert";
-import { toMDY, parseMDY, summarize } from "./format.ts";
 import type { Observation } from "@/types";
+import assert from "node:assert";
+import { describe, it } from "node:test";
+import { parseMDY, summarize, toMDY } from "./format.ts";
 
 // ── toMDY ────────────────────────────────────────────────────────────
 
@@ -85,9 +85,7 @@ describe("parseMDY", () => {
 
 // ── summarize ────────────────────────────────────────────────────────
 
-function makeNestObs(
-  overrides: Partial<Observation> = {},
-): Observation {
+function makeNestObs(overrides: Partial<Observation> = {}): Observation {
   return {
     id: "1",
     nest_box_id: "b1",
@@ -107,9 +105,7 @@ function makeNestObs(
   } as Observation;
 }
 
-function makeBoxObs(
-  overrides: Partial<Observation> = {},
-): Observation {
+function makeBoxObs(overrides: Partial<Observation> = {}): Observation {
   return {
     id: "2",
     nest_box_id: "b1",
@@ -132,9 +128,7 @@ function makeBoxObs(
   } as Observation;
 }
 
-function makeLegacyObs(
-  overrides: Partial<Observation> = {},
-): Observation {
+function makeLegacyObs(overrides: Partial<Observation> = {}): Observation {
   return {
     id: "3",
     nest_box_id: "b1",
@@ -194,7 +188,7 @@ describe("summarize", () => {
     const obs = makeBoxObs({ box_not_found: true, pole_cut_down: true });
     assert.strictEqual(
       summarize(obs),
-      "Could not find box at all, Pole cut down",
+      "Could not find box at all, Pole/tree cut down",
     );
   });
 

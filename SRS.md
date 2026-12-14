@@ -75,5 +75,5 @@ The app will offer the following fields for the user to fill in:
 - Check box where user can check one or more options:
   - could not find box at all
   - box gone, pole still there
-  - pole cut down
+  - pole/tree cut down
 - notes (text) here the user can place misc notes
