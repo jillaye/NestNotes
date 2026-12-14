@@ -22,6 +22,8 @@ the next number (`0002_….sql`) instead.
 
 1. `migrations/0001_init.sql` — profiles, assignments, nest_boxes, observations and
    assignment_boxes, plus the RLS policies, grants and the `assign_boxes` RPC.
+2. `migrations/0002_update_route.sql` — the `update_route` RPC the admin page calls
+   to edit an existing route (rename, reassign, add/remove boxes).
 
 ## 3. Seed the boxes
 

@@ -180,17 +180,33 @@
       gap: 0.35rem;
     }
 
-    #routes li {
+    #routes > li {
       display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      flex-direction: column;
+      gap: 0.35rem;
       padding: 0.4rem 0.5rem;
       border: 1px solid var(--line);
       border-radius: 0.4rem;
     }
 
+    .route-info {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
     .route-name {
       font-weight: 600;
+      background: none;
+      border: none;
+      color: inherit;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .route-name:hover {
+      text-decoration: underline;
     }
 
     .route-meta {
@@ -199,10 +215,57 @@
     }
 
     .route-delete {
-      margin-left: auto;
       padding: 0.25rem 0.5rem;
       background: var(--danger);
       border-color: var(--danger);
+    }
+
+    .route-edit {
+      margin-left: auto;
+      padding: 0.25rem 0.5rem;
+      background: #6b7280;
+      border-color: #6b7280;
+    }
+
+    .route-boxes {
+      list-style: none;
+      margin: 0;
+      padding: 0 0 0 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      border-left: 2px solid var(--line);
+    }
+
+    .box-link {
+      background: none;
+      border: none;
+      color: inherit;
+      padding: 0;
+      font-size: 0.85rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .box-link:hover {
+      text-decoration: underline;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+
+    .route-boxes .removed {
+      text-decoration: line-through;
+      opacity: 0.5;
+    }
+
+    #cancel-edit {
+      flex: 0 0 auto;
+      background: #6b7280;
+      border-color: #6b7280;
     }
 
     #map {
@@ -228,13 +291,15 @@
       <span class="legend">
         <span><i style="background:#9ca3af"></i> no route</span>
         <span><i style="background:#1d4ed8"></i> on a route</span>
+        <span><i style="background:#16a34a"></i> examining</span>
         <span><i style="background:#f97316"></i> selected</span>
       </span>
       <button id="signout" type="button">Sign out</button>
     </header>
     <div class="body">
       <aside id="sidebar">
-        <h2>Assign boxes</h2>
+        <h2 id="form-title">Assign boxes</h2>
+        <p id="edit-hint" class="hint" hidden></p>
         <p id="selected-line"><strong id="selected-count">0</strong> selected</p>
         <div class="row">
           <button id="select-visible" type="button">Select visible</button>
@@ -242,7 +307,10 @@
         </div>
         <label>Route name <input id="route-name" type="text" placeholder="Test Route" /></label>
         <label>Birder <select id="birder"></select></label>
-        <button id="assign" type="button" disabled>Assign 0 boxes</button>
+        <div class="row">
+          <button id="assign" type="button" disabled>Assign 0 boxes</button>
+          <button id="cancel-edit" type="button" hidden>Cancel</button>
+        </div>
 
         <h2>Routes</h2>
         <ul id="routes"></ul>
@@ -268,6 +336,7 @@
 
     const GRAY = '#9ca3af'; // box is on no route
     const BLUE = '#1d4ed8'; // box is on at least one route
+    const GREEN = '#16a34a'; // box is on the route being examined
     const ORANGE = '#f97316'; // box is selected for assignment
 
     let map;  // created once, the first time an admin signs in
@@ -279,7 +348,11 @@
     let boxList = [];             // active boxes
     let assignments = [];         // active routes
     let routesByBox = new Map();  // box id -> [{ name, email }, ...]
+    let boxesByRoute = new Map(); // route id -> [box id, ...]
+    let boxNameById = new Map();  // box id -> name
     let emailById = new Map();    // profile id -> email
+    let focusedRouteId = null;    // route being examined on the map
+    let editingRouteId = null;    // route being edited (null = creating a new one)
     const selected = new Set();   // selected box ids
     const markerById = new Map(); // box id -> circleMarker
 
@@ -292,6 +365,8 @@
     async function signOut() {
       await supabase.auth.signOut();
       selected.clear();
+      focusedRouteId = null;
+      editingRouteId = null;
       showSignIn('');
     }
 
@@ -344,16 +419,21 @@
 
       boxList = boxes.data;
       assignments = assignmentRows.data;
+      boxNameById = new Map(boxList.map((b) => [b.id, b.name]));
       emailById = new Map(profiles.data.map((p) => [p.id, p.email]));
 
       const routeById = new Map(assignments.map((a) => [a.id, a]));
-      routesByBox = new Map(); // nest_box_id -> [{ name, email }, ...]
+      routesByBox = new Map();  // nest_box_id -> [{ name, email }, ...]
+      boxesByRoute = new Map(); // assignment_id -> [nest_box_id, ...]
       for (const link of links.data) {
         const route = routeById.get(link.assignment_id);
         if (!route) continue; // skip links left behind by a deleted route
         const list = routesByBox.get(link.nest_box_id) ?? [];
         list.push({ name: route.name, email: emailById.get(route.assigned_to) ?? 'unknown user' });
         routesByBox.set(link.nest_box_id, list);
+        const ids = boxesByRoute.get(link.assignment_id) ?? [];
+        ids.push(link.nest_box_id);
+        boxesByRoute.set(link.assignment_id, ids);
       }
 
       // A selection can point at a box that just left the map: drop those ids.
@@ -383,7 +463,7 @@
       }
 
       fillBirderSelect(profiles.data);
-      renderRoutes(links.data);
+      renderRoutes();
       refreshSelection();
 
       // Fit once: a re-render after assign/delete keeps the admin's view.
@@ -415,6 +495,9 @@
 
     function colorFor(id) {
       if (selected.has(id)) return ORANGE;
+      // While editing, orange is the only "kept" colour: a deselected box must
+      // not fall back to green (which reads as "still on the route").
+      if (!editingRouteId && focusedRouteId && (boxesByRoute.get(focusedRouteId) ?? []).includes(id)) return GREEN;
       return (routesByBox.get(id) ?? []).length ? BLUE : GRAY;
     }
 
@@ -422,6 +505,9 @@
       if (selected.has(id)) selected.delete(id);
       else selected.add(id);
       refreshSelection();
+      // Editing shows the route's boxes with removals struck through, so the
+      // list has to follow every toggle.
+      if (editingRouteId) renderRoutes();
     }
 
     function selectVisible() {
@@ -435,8 +521,41 @@
     function refreshSelection() {
       for (const [id, marker] of markerById) marker.setStyle({ fillColor: colorFor(id) });
       el('selected-count').textContent = String(selected.size);
-      el('assign').textContent = `Assign ${selected.size} box${selected.size === 1 ? '' : 'es'}`;
+      const noun = selected.size === 1 ? 'box' : 'boxes';
+      el('assign').textContent = editingRouteId
+        ? `Save changes (${selected.size} ${noun})`
+        : `Assign ${selected.size} ${noun}`;
       el('assign').disabled = selected.size === 0;
+    }
+
+    // Load an existing route into the assign form: name, birder and its boxes
+    // become the selection, so the admin edits what is already there.
+    function startEdit(route) {
+      editingRouteId = route.id;
+      focusedRouteId = route.id;
+      el('route-name').value = route.name;
+      el('birder').value = route.assigned_to;
+      selected.clear();
+      for (const id of boxesByRoute.get(route.id) ?? []) selected.add(id);
+      el('cancel-edit').hidden = false;
+      el('form-title').textContent = 'Edit route';
+      const hint = el('edit-hint');
+      hint.textContent =
+        'Orange boxes stay on the route. Click an orange box to remove it; ' +
+        'click any other box to add it. Then choose Save changes.';
+      hint.hidden = false;
+      refreshSelection();
+      renderRoutes();
+    }
+
+    function resetForm() {
+      editingRouteId = null;
+      focusedRouteId = null;
+      selected.clear();
+      el('route-name').value = '';
+      el('cancel-edit').hidden = true;
+      el('form-title').textContent = 'Assign boxes';
+      el('edit-hint').hidden = true;
     }
 
     async function assign() {
@@ -446,21 +565,32 @@
       if (!name) return alert('Give the route a name.');
       if (!assignedTo) return alert('Pick a birder.');
 
-      // Linking a box that is already on a route is fine; warn first.
-      const already = ids.filter((id) => (routesByBox.get(id) ?? []).length > 0).length;
-      if (already > 0) {
-        const noun = already === 1 ? 'box is' : 'boxes are';
-        if (!confirm(`${already} ${noun} already on another route. They'll be added to this one as well. Continue?`)) return;
+      if (editingRouteId) {
+        // Editing: replace the route's name, birder and box set in one RPC.
+        // No "already on another route" prompt — those boxes belong there.
+        const { error } = await supabase.rpc('update_route', {
+          p_id: editingRouteId,
+          p_name: name,
+          p_assigned_to: assignedTo,
+          p_box_ids: ids,
+        });
+        if (error) return alert(error.message);
+      } else {
+        // Linking a box that is already on a route is fine; warn first.
+        const already = ids.filter((id) => (routesByBox.get(id) ?? []).length > 0).length;
+        if (already > 0) {
+          const noun = already === 1 ? 'box is' : 'boxes are';
+          if (!confirm(`${already} ${noun} already on another route. They'll be added to this one as well. Continue?`)) return;
+        }
+        const { error } = await supabase.rpc('assign_boxes', {
+          p_name: name,
+          p_assigned_to: assignedTo,
+          p_box_ids: ids,
+        });
+        if (error) return alert(error.message);
       }
 
-      const { error } = await supabase.rpc('assign_boxes', {
-        p_name: name,
-        p_assigned_to: assignedTo,
-        p_box_ids: ids,
-      });
-      if (error) return alert(error.message);
-      selected.clear();
-      el('route-name').value = '';
+      resetForm();
       await renderMap();
     }
 
@@ -477,10 +607,7 @@
       if (previous) select.value = previous;
     }
 
-    function renderRoutes(links) {
-      const countByRoute = new Map();
-      for (const link of links) countByRoute.set(link.assignment_id, (countByRoute.get(link.assignment_id) ?? 0) + 1);
-
+    function renderRoutes() {
       const list = el('routes');
       list.replaceChildren();
       if (assignments.length === 0) {
@@ -491,22 +618,80 @@
       }
 
       for (const route of assignments) {
-        const count = countByRoute.get(route.id) ?? 0;
+        const count = (boxesByRoute.get(route.id) ?? []).length;
         const item = document.createElement('li');
-        const name = document.createElement('span');
+
+        const info = document.createElement('div');
+        info.className = 'route-info';
+
+        // Clicking the name examines the route: fits the map to its boxes and
+        // expands the list below (click again to collapse).
+        const name = document.createElement('button');
+        name.type = 'button';
         name.className = 'route-name';
         name.textContent = route.name;
+        name.title = 'Show this route on the map';
+        name.addEventListener('click', () => viewRoute(route));
+
         const meta = document.createElement('span');
         meta.className = 'route-meta';
         meta.textContent = `${emailById.get(route.assigned_to) ?? 'unknown user'} · ${count} box${count === 1 ? '' : 'es'}`;
+
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'route-edit';
+        edit.textContent = 'Edit';
+        edit.addEventListener('click', () => startEdit(route));
+
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'route-delete';
         del.textContent = 'Delete';
         del.addEventListener('click', () => deleteRoute(route));
-        item.append(name, meta, del);
+
+        info.append(name, meta, edit, del);
+        item.append(info);
+        if (focusedRouteId === route.id) item.append(routeBoxes(route));
         list.append(item);
       }
+    }
+
+    // The examined route's box names, each clickable to zoom in on that pin.
+    function routeBoxes(route) {
+      const wrap = document.createElement('ul');
+      wrap.className = 'route-boxes';
+      const ids = boxesByRoute.get(route.id) ?? [];
+      if (ids.length === 0) {
+        const empty = document.createElement('li');
+        empty.textContent = 'No boxes.';
+        wrap.append(empty);
+        return wrap;
+      }
+      for (const id of ids) {
+        const item = document.createElement('li');
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'box-link';
+        link.textContent = boxNameById.get(id) ?? id;
+        // While editing, a box toggled off the route is shown struck through.
+        if (editingRouteId === route.id && !selected.has(id)) item.className = 'removed';
+        link.addEventListener('click', () => {
+          const marker = markerById.get(id);
+          if (marker) map.setView(marker.getLatLng(), 15);
+        });
+        item.append(link);
+        wrap.append(item);
+      }
+      return wrap;
+    }
+
+    function viewRoute(route) {
+      focusedRouteId = focusedRouteId === route.id ? null : route.id;
+      const ids = boxesByRoute.get(route.id) ?? [];
+      const coords = ids.map((id) => markerById.get(id)?.getLatLng()).filter(Boolean);
+      if (coords.length) map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
+      refreshSelection(); // recolour the pins so the examined route stands out
+      renderRoutes();     // expand or collapse the box list
     }
 
     // Soft delete: the app's pull filters on assignments.deleted_at is null, so
@@ -519,6 +704,8 @@
         .update({ deleted_at: new Date().toISOString() })
         .eq('id', route.id);
       if (error) return alert(error.message);
+      if (focusedRouteId === route.id) focusedRouteId = null;
+      if (editingRouteId === route.id) resetForm();
       await renderMap();
     }
 
@@ -540,6 +727,10 @@
       refreshSelection();
     });
     el('assign').addEventListener('click', assign);
+    el('cancel-edit').addEventListener('click', async () => {
+      resetForm();
+      await renderMap();
+    });
 
     // Already signed in from a previous visit? Go straight to the map.
     const { data } = await supabase.auth.getSession();
