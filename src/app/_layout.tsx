@@ -1,8 +1,15 @@
+import SplashOverlay from "@/components/SplashOverlay";
 import { UserProvider, useUser } from "@/components/UserProvider";
 import { migrateDbIfNeeded } from "@/db/schema";
 import { Stack } from "expo-router";
-import { SQLiteProvider } from "expo-sqlite";
+import * as SplashScreen from "expo-splash-screen";
+import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
+import { useCallback, useState } from "react";
+import { StyleSheet, View } from "react-native";
+
+// Hold the native splash until SplashOverlay's first frame replaces it.
+void SplashScreen.preventAutoHideAsync();
 
 /** Screens gated by the cached user. Declaring a route here is what protects it. */
 function RootNavigator() {
@@ -41,14 +48,28 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  const [dbReady, setDbReady] = useState(false);
+
+  const initDb = useCallback(async (db: SQLiteDatabase) => {
+    await migrateDbIfNeeded(db);
+    setDbReady(true);
+  }, []);
+
   return (
-    <UserProvider>
-      <SQLiteProvider databaseName="nestnotes.db" onInit={migrateDbIfNeeded}>
-        {/* Light-only app (app.json userInterfaceStyle) — keep the bar dark-on-light. */}
-        <StatusBar style="dark" />
-        <RootNavigator />
-      </SQLiteProvider>
-    </UserProvider>
+    <View style={styles.root}>
+      <UserProvider>
+        <SQLiteProvider databaseName="nestnotes.db" onInit={initDb}>
+          {/* Light-only app (app.json userInterfaceStyle) — keep the bar dark-on-light. */}
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </SQLiteProvider>
+      </UserProvider>
+      <SplashOverlay visible={!dbReady} />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});
 
