@@ -129,7 +129,7 @@ never viewed render blank.
 
 ```bash
 npm start          # Expo dev server (same as npx expo start)
-npm test           # node --test over src/lib and scripts (pure logic, no framework)
+npm test           # node --test over src/lib, src/db and scripts (no test framework)
 npx expo lint      # ESLint
 npx tsc --noEmit   # typecheck (there is no tsc script — Expo strips types)
 node --env-file=.env scripts/rls-check.ts   # live RLS / RBAC smoke test

@@ -25,9 +25,12 @@ if (!url || !key) {
  * a device, install it and add `import "react-native-url-polyfill/auto"` here
  * (ask first — it is an extra dependency).
  */
+// localStorage is undefined in Node when Expo Router evaluates routes during a web export.
+const storage = typeof localStorage === "undefined" ? undefined : localStorage;
+
 export const supabase = createClient(url, key, {
   auth: {
-    storage: localStorage,
+    storage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

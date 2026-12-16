@@ -1,18 +1,17 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
 /**
- * Current schema version.
+ * Current schema version (the target `PRAGMA user_version`).
  *
- * ponytail: Bump this whenever CREATE_SCHEMA_SQL changes. Until the first real
- * release there are no shipped installs to migrate, so a bump rebuilds the
- * schema instead of migrating it (dev data is disposable). At the first release:
- * freeze CREATE_SCHEMA_SQL as the shipped v1 and switch to append-only
- * `if (version < N)` steps — real installs exist from then on, so resets are no
- * longer acceptable. Upgrade path is the header comment, not code.
+ * ponytail: CREATE_SCHEMA_SQL is frozen as the shipped schema (v6 — dev DBs
+ * already sit at 6 and hold exactly this schema). Do not edit it. To change the
+ * schema, append a step to MIGRATIONS and bump SCHEMA_VERSION. On init, every
+ * step above the DB's stored `user_version` runs in order and the loop falls
+ * through, so an install several versions behind still catches up.
  */
 const SCHEMA_VERSION = 6;
 
-/** The full current schema. Edit this in place as the schema evolves. */
+/** Version 6: the schema shipped in the first Play release. Frozen. */
 const CREATE_SCHEMA_SQL = `
   CREATE TABLE collections (
     id TEXT PRIMARY KEY NOT NULL,
@@ -81,22 +80,44 @@ const DROP_SCHEMA_SQL = `
   DROP TABLE IF EXISTS app_state;
 `;
 
+/**
+ * Append-only migration steps; each moves the DB to its `version`. A fresh
+ * install (user_version 0) runs step 6, an install at 6 runs nothing, and a
+ * later step 7 runs alone on a v6 install but after step 6 on a fresh one.
+ */
+const MIGRATIONS: { version: number; sql: string }[] = [
+  { version: 6, sql: CREATE_SCHEMA_SQL },
+];
+
+/** Versions written by dev rebuilds before the schema was frozen. */
+const PRE_RELEASE_VERSION = 6;
+
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>(
     "PRAGMA user_version",
   );
-  const version = row?.user_version ?? 0;
+  let version = row?.user_version ?? 0;
 
   // PRAGMAs must run on every connection (not persisted in the DB file)
   await db.execAsync("PRAGMA journal_mode = WAL");
   await db.execAsync("PRAGMA foreign_keys = ON");
 
-  // ponytail: dev-only destructive rebuild. Existing dev DBs sit at an older
-  // version, so they rebuild on the next launch. Replace with append-only
-  // migrations at the first real release (see SCHEMA_VERSION).
-  if (version < SCHEMA_VERSION) {
+  // ponytail: dev-only bridge. DBs from before the freeze sit at user_version
+  // 1..5 with an unshipped schema (deleted tables still exist), so a CREATE
+  // step would collide. Wipe them once and start from 0; no released install
+  // can be in this range, so this stays a no-op after v6.
+  if (version > 0 && version < PRE_RELEASE_VERSION) {
     await db.execAsync(DROP_SCHEMA_SQL);
-    await db.execAsync(CREATE_SCHEMA_SQL);
+    version = 0;
+  }
+
+  if (version < SCHEMA_VERSION) {
+    for (const step of MIGRATIONS) {
+      if (version < step.version) {
+        await db.execAsync(step.sql);
+        version = step.version;
+      }
+    }
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   }
 }
