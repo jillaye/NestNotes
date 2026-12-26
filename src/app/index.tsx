@@ -5,7 +5,7 @@ import { getPendingObservationCount } from "@/db/observations";
 import { pullAssignments, pushObservations } from "@/db/sync";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -36,6 +36,13 @@ export default function CollectionPicker() {
       })
       .finally(() => setLoading(false));
   }, [db, user]);
+
+  // Load on mount too: when sign-in flips the root Stack.Protected guard, this
+  // screen mounts as the replacement route and useFocusEffect can miss the
+  // focus event for that swap — it then waits forever and the spinner hangs.
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   // Reload every time the list gains focus (e.g. after a note is saved).
   useFocusEffect(
@@ -95,7 +102,8 @@ export default function CollectionPicker() {
     void signOut();
   }, [pendingCount, signOut]);
 
-  if (loading) {
+  // Only spin while there's a user to load for, so a null user can never hang here.
+  if (loading && user) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" />

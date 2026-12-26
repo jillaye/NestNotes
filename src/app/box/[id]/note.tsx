@@ -6,7 +6,7 @@ import { addObservation } from "@/db/observations";
 import { BOX_CONDITIONS, parseMDY, type BoxConditionKey } from "@/lib/format";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   Keyboard,
@@ -53,6 +53,9 @@ export default function NoteFormScreen() {
     },
   );
   const [saving, setSaving] = useState(false);
+  // `saving` state only disables the button after the next render, so two taps
+  // in one frame both get through. The ref is set synchronously and blocks them.
+  const saveLock = useRef(false);
 
   // Load box name + last inspector name
   useEffect(() => {
@@ -74,6 +77,7 @@ export default function NoteFormScreen() {
 
   // Save observation
   const handleSave = useCallback(async () => {
+    if (saveLock.current) return;
     Keyboard.dismiss();
     const isoDate = parseMDY(date);
     if (!isoDate) {
@@ -99,6 +103,7 @@ export default function NoteFormScreen() {
 
     if (!id || !user) return;
 
+    saveLock.current = true;
     setSaving(true);
     try {
       await setAppState(db, "lastInspector", inspector.trim());
@@ -129,8 +134,11 @@ export default function NoteFormScreen() {
       const message =
         error instanceof Error ? error.message : "Failed to save observation.";
       Alert.alert("Save Error", message);
-      // Keep form data on error
+      // Keep form data on error, and release the lock so the user can retry.
+      saveLock.current = false;
     } finally {
+      // On success the lock stays set until the screen unmounts, so a stray
+      // tap during the pop cannot insert a second note.
       setSaving(false);
     }
   }, [

@@ -9,12 +9,22 @@ export interface PushResult {
   deleted: number;
 }
 
-/** Flip pending rows to synced in one statement (ids are local uuids). */
-async function markSynced(db: SQLiteDatabase, ids: string[]): Promise<void> {
+/**
+ * Flip pending rows to synced in one statement (ids are local uuids).
+ *
+ * The `deleted_at` guard only matches rows still in the state that was uploaded.
+ * A note deleted while its upload was in flight stays 'pending', so its delete
+ * goes out on the next Sync instead of being marked synced and never sent.
+ */
+async function markSynced(
+  db: SQLiteDatabase,
+  ids: string[],
+  deleted: boolean,
+): Promise<void> {
   await db.runAsync(
-    `UPDATE observations SET sync_status = 'synced' WHERE id IN (${ids
-      .map(() => "?")
-      .join(", ")})`,
+    `UPDATE observations SET sync_status = 'synced'
+     WHERE id IN (${ids.map(() => "?").join(", ")})
+       AND deleted_at IS ${deleted ? "NOT NULL" : "NULL"}`,
     ...ids,
   );
 }
@@ -30,8 +40,10 @@ async function markSynced(db: SQLiteDatabase, ids: string[]): Promise<void> {
  *    admin deleting a birder's note would be rejected as if it were a new row.
  *    This pass is not filtered by created_by for that same reason.
  *
- * On success each batch is marked synced. ponytail: there is no edit UI, so a
- * note can't change between the SELECT and the upload — no timestamp compare.
+ * On success each batch is marked synced, guarded on `deleted_at` so a note
+ * deleted mid-upload is not marked synced and its delete still goes out.
+ * ponytail: there is no edit UI, so a note can't change between the SELECT and
+ * the upload — no timestamp compare.
  */
 export async function pushObservations(
   db: SQLiteDatabase,
@@ -58,6 +70,7 @@ export async function pushObservations(
     await markSynced(
       db,
       active.map((o) => o.id),
+      false,
     );
   }
 
@@ -74,6 +87,7 @@ export async function pushObservations(
     await markSynced(
       db,
       deleted.map((d) => d.id),
+      true,
     );
   }
 
@@ -111,9 +125,13 @@ export async function pullAssignments(
   const rows = toLocalRows((data ?? []) as unknown as ServerAssignment[]);
   const ts = new Date().toISOString();
 
-  await db.withTransactionAsync(async () => {
+  // Exclusive: plain withTransactionAsync lets a note saved from another screen
+  // join this transaction, so a failed pull would roll the note back with it.
+  // ponytail: writes from other screens during a pull fail with "database is
+  // locked" instead; the form keeps its data and the user retries.
+  await db.withExclusiveTransactionAsync(async (txn) => {
     for (const c of rows.collections) {
-      await db.runAsync(
+      await txn.runAsync(
         `INSERT INTO collections (id, name, created_at, created_by, updated_at, deleted_at, sync_status)
          VALUES (?, ?, ?, ?, ?, NULL, 'synced')
          ON CONFLICT(id) DO UPDATE SET name = excluded.name, created_by = excluded.created_by, deleted_at = NULL`,
@@ -126,7 +144,7 @@ export async function pullAssignments(
     }
 
     for (const b of rows.boxes) {
-      await db.runAsync(
+      await txn.runAsync(
         `INSERT INTO nest_boxes (id, name, latitude, longitude, properties_json, created_by, updated_at, deleted_at, sync_status)
          VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 'synced')
          ON CONFLICT(id) DO UPDATE SET name = excluded.name, latitude = excluded.latitude,
@@ -143,7 +161,7 @@ export async function pullAssignments(
     }
 
     for (const p of rows.assignmentBoxes) {
-      await db.runAsync(
+      await txn.runAsync(
         `INSERT INTO assignment_boxes (collection_id, nest_box_id) VALUES (?, ?)
          ON CONFLICT(collection_id, nest_box_id) DO NOTHING`,
         p.collection_id,
@@ -154,7 +172,7 @@ export async function pullAssignments(
     for (const o of rows.observations) {
       // The upsert's WHERE keeps a local note that is still waiting to upload:
       // it only overwrites a row the phone has already synced.
-      await db.runAsync(
+      await txn.runAsync(
         `INSERT INTO observations (id, nest_box_id, kind, observed_on, inspector, nests, eggs, chicks,
            cleaned_out, box_not_found, box_gone_pole_present, pole_cut_down, notes, created_by, updated_at, deleted_at, sync_status)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'synced')
@@ -189,7 +207,7 @@ export async function pullAssignments(
     const ids = rows.collections.map((c) => c.id);
     const notReturned =
       ids.length > 0 ? `AND id NOT IN (${ids.map(() => "?").join(", ")})` : "";
-    await db.runAsync(
+    await txn.runAsync(
       `UPDATE collections SET deleted_at = ?, updated_at = ?
        WHERE deleted_at IS NULL ${notReturned}
          AND NOT EXISTS (
@@ -216,7 +234,7 @@ export async function pullAssignments(
             .map(() => "?")
             .join(", ")})`
         : "1 = 1";
-    await db.runAsync(
+    await txn.runAsync(
       `DELETE FROM assignment_boxes
        WHERE ${stalePairs}
          AND NOT EXISTS (
@@ -229,7 +247,7 @@ export async function pullAssignments(
 
     // Now that the pairings are accurate: soft-delete boxes no longer on any
     // live route, with the same note guard.
-    await db.runAsync(
+    await txn.runAsync(
       `UPDATE nest_boxes SET deleted_at = ?, updated_at = ?
        WHERE deleted_at IS NULL
          AND NOT EXISTS (
