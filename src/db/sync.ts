@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from "expo-sqlite";
+import { markSynced } from "@/db/markSynced";
 import { hydrateObservation } from "@/db/observations";
 import { supabase } from "@/db/supabase";
 import { toLocalRows, toServerObservation, type ServerAssignment } from "@/lib/sync";
@@ -7,26 +8,6 @@ import type { User } from "@/types";
 export interface PushResult {
   uploaded: number;
   deleted: number;
-}
-
-/**
- * Flip pending rows to synced in one statement (ids are local uuids).
- *
- * The `deleted_at` guard only matches rows still in the state that was uploaded.
- * A note deleted while its upload was in flight stays 'pending', so its delete
- * goes out on the next Sync instead of being marked synced and never sent.
- */
-async function markSynced(
-  db: SQLiteDatabase,
-  ids: string[],
-  deleted: boolean,
-): Promise<void> {
-  await db.runAsync(
-    `UPDATE observations SET sync_status = 'synced'
-     WHERE id IN (${ids.map(() => "?").join(", ")})
-       AND deleted_at IS ${deleted ? "NOT NULL" : "NULL"}`,
-    ...ids,
-  );
 }
 
 /**
