@@ -45,13 +45,13 @@ export default function NoteFormScreen() {
   const [eggs, setEggs] = useState(0);
   const [chicks, setChicks] = useState(0);
   const [cleanedOut, setCleanedOut] = useState(false);
-  const [conditions, setConditions] = useState<Record<BoxConditionKey, boolean>>(
-    {
-      box_not_found: false,
-      box_gone_pole_present: false,
-      pole_cut_down: false,
-    },
-  );
+  const [conditions, setConditions] = useState<
+    Record<BoxConditionKey, boolean>
+  >({
+    box_not_found: false,
+    box_gone_pole_present: false,
+    pole_cut_down: false,
+  });
   const [saving, setSaving] = useState(false);
   // `saving` state only disables the button after the next render, so two taps
   // in one frame both get through. The ref is set synchronously and blocks them.
@@ -63,7 +63,7 @@ export default function NoteFormScreen() {
     Promise.all([getBoxById(db, id), getAppState(db, "lastInspector")])
       .then(([b, lastInsp]) => {
         if (b) setBoxName(b.name);
-        if (lastInsp) setInspector(lastInsp);
+        if (lastInsp) setInspector((cur) => (cur === "" ? lastInsp : cur));
       })
       .catch(() => {
         // Best-effort prefill; the form still works without it.
@@ -229,7 +229,10 @@ export default function NoteFormScreen() {
                     accessibilityLabel={cond.label}
                   >
                     <View
-                      style={[styles.checkbox, checked && styles.checkboxChecked]}
+                      style={[
+                        styles.checkbox,
+                        checked && styles.checkboxChecked,
+                      ]}
                     >
                       {checked && <Text style={styles.checkmark}>✓</Text>}
                     </View>

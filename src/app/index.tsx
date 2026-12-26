@@ -5,7 +5,7 @@ import { getPendingObservationCount } from "@/db/observations";
 import { pullAssignments, pushObservations } from "@/db/sync";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +23,9 @@ export default function CollectionPicker() {
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  // Synchronous guard: `syncing` state lags a render behind, so two rapid taps
+  // can both pass the check and overlap their SQLite transactions.
+  const syncLock = useRef(false);
 
   const load = useCallback(() => {
     if (!user) return Promise.resolve();
@@ -52,7 +55,8 @@ export default function CollectionPicker() {
   );
 
   const handleSync = useCallback(async () => {
-    if (!user || syncing) return;
+    if (!user || syncLock.current) return;
+    syncLock.current = true;
     setSyncing(true);
     try {
       // Push the phone's notes up, then pull the routes down.
@@ -76,9 +80,10 @@ export default function CollectionPicker() {
           : message || "Could not sync right now.",
       );
     } finally {
+      syncLock.current = false;
       setSyncing(false);
     }
-  }, [db, user, syncing, refreshProfile, load]);
+  }, [db, user, refreshProfile, load]);
 
   const handleSignOut = useCallback(() => {
     // Pending notes stay put and upload next time this user signs in, so warn

@@ -1,6 +1,6 @@
 import { useUser } from "@/components/UserProvider";
 import { Stack } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,31 +11,44 @@ import {
   View,
 } from "react-native";
 
+type SignInState =
+  | { status: "idle" }
+  | { status: "submitting" }
+  | { status: "failed"; message: string };
+
 export default function SignInScreen() {
   const { signIn } = useUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState<SignInState>({ status: "idle" });
+  // `state` only flips to submitting on the next render, so two events in one
+  // frame (keyboard submit + button tap, or a double-tap) can both pass the
+  // check. The ref is set synchronously and blocks the second call.
+  const signInLock = useRef(false);
+
+  const busy = state.status === "submitting";
 
   const handleSignIn = async () => {
-    if (busy) return;
-    setError("");
-    setBusy(true);
+    if (signInLock.current) return;
+    signInLock.current = true;
+    setState({ status: "submitting" });
     try {
       await signIn(email.trim(), password);
-      // The root layout's guard flips on `user`, so no manual navigation here.
+      // Success: the root layout's guard flips on `user` and swaps this screen
+      // out. Keep the lock set so a stray tap during the swap cannot start a
+      // second sign-in (whose failure could sign out this one's session).
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Could not sign in. Try again.";
       // fetch failures surface as "Network request failed" / "Failed to fetch".
-      setError(
-        /network|fetch/i.test(message)
+      setState({
+        status: "failed",
+        message: /network|fetch/i.test(message)
           ? "You need a connection to sign in the first time."
           : message,
-      );
-    } finally {
-      setBusy(false);
+      });
+      // Release the lock so the user can retry after fixing the problem.
+      signInLock.current = false;
     }
   };
 
@@ -74,7 +87,9 @@ export default function SignInScreen() {
           onSubmitEditing={handleSignIn}
         />
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {state.status === "failed" ? (
+          <Text style={styles.error}>{state.message}</Text>
+        ) : null}
 
         <Pressable
           style={({ pressed }) => [
